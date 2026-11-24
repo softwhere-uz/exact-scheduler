@@ -1,0 +1,75 @@
+// exact-scheduler: the pieces the views share: the title with its arrows,
+// the weekday names, and an event's chip.
+
+use SchedulerNames, SchedulerSegment from "./shapes.contract"
+use tintOf, named, weekOrder from "./text.contract"
+
+keyframes schedulerForward
+  from translate="16px 0px" opacity=0
+keyframes schedulerBackward
+  from translate="-16px 0px" opacity=0
+keyframes schedulerFade
+  from opacity=0
+
+// How a page of days comes in: from the side it was asked from, in the
+// screen's directions, or not at all under reduced motion.
+fn pageMotion(still: bool, step: number, rtl: bool): string = (still or step == 0) ? "none" : (((step > 0) == (not rtl)) ? "schedulerForward 180ms ease-out both" : "schedulerBackward 180ms ease-out both")
+
+// The page a drag turns to: 1 the next, -1 the one before, 0 none. It is 64
+// points or more, and twice as far sideways as down.
+fn size(n: number): number = max(n, 0 - n)
+fn swipeWay(dx: number, dy: number, rtl: bool): number = (size(dx) < 64 or size(dx) < 2 * size(dy)) ? 0 : (((dx < 0) == (not rtl)) ? 1 : -1)
+
+// The title between its arrows. The title is a button when `open` does
+// something (`opens`), with `expanded` its state.
+component SchedulerBar
+  props
+    id: string
+    title: string
+    titleLabel: string
+    previousLabel: string
+    nextLabel: string
+    canPrevious: bool
+    canNext: bool
+    opens: bool
+    expanded: bool
+    previous: action
+    next: action
+    open: action
+  view
+    row align-items="center" gap=4 testId=`${id}-bar`
+      button press=previous disabled=(not canPrevious) aria-label=previousLabel appearance="none" background-color="transparent" min-width=44 min-height=44 display="flex" align-items="center" justify-content="center" border-radius=22 opacity=(canPrevious ? 1 : 0.35) testId=`${id}-previous`
+        image "symbol:back" color="-exact-label" aria-hidden=true
+      if opens
+        button press=open aria-label=titleLabel aria-expanded=expanded appearance="none" background-color="transparent" flex=1 min-width=0 min-height=44 display="flex" align-items="center" justify-content="center" border-radius=22 testId=`${id}-title`
+          text title font="-exact-headline" color="-exact-label" text-align="center" overflow-wrap="anywhere" aria-hidden=true
+      else
+        text title role="heading" aria-level=2 font="-exact-headline" color="-exact-label" text-align="center" flex=1 min-width=0 overflow-wrap="anywhere" testId=`${id}-title`
+      button press=next disabled=(not canNext) aria-label=nextLabel appearance="none" background-color="transparent" min-width=44 min-height=44 display="flex" align-items="center" justify-content="center" border-radius=22 opacity=(canNext ? 1 : 0.35) testId=`${id}-next`
+        image "symbol:forward-chevron" color="-exact-label" aria-hidden=true
+
+// The weekday names over a month's columns.
+component SchedulerWeekdays
+  props
+    names: SchedulerNames
+    numbers: bool
+    short: bool
+  view
+    row role="row"
+      if numbers
+        view width=28 aria-hidden=true
+      for w in weekOrder(names.firstDay) key=`${w}`
+        view role="columnheader" aria-label=named(names.weekdays, w) flex="1 1 0%" min-width=0 padding="4px 0"
+          text (short ? named(names.weekdaysShort, w) : named(names.weekdaysNarrow, w)) font-size="min(-exact-caption1, 14px)" color="-exact-secondary-label" text-align="center" white-space="nowrap" overflow="hidden" aria-hidden=true
+
+// An event as one line: its tint as a bar at the start and a wash behind.
+component SchedulerChip
+  props
+    segment: SchedulerSegment
+    press: action
+    testId: string
+  view
+    button press=press aria-label=[segment.title, segment.time, segment.detail].filter(s => s != "").join(", ") appearance="none" display="flex" flex-direction="row" align-items="stretch" position="relative" overflow="hidden" padding=0 min-height=24 min-width=0 width="100%" box-sizing="border-box" border-radius=5 background-color="transparent" testId=testId
+      view position="absolute" inset=0 background-color=tintOf(segment.tint) opacity=0.16 pointer-events="none" aria-hidden=true
+      view width=3 flex-shrink=0 background-color=tintOf(segment.tint) aria-hidden=true
+      text segment.title flex=1 min-width=0 padding="3px 4px" font-size="min(-exact-caption1, 14px)" line-height="18px" color="-exact-label" text-align="start" white-space="nowrap" overflow="hidden" text-overflow="ellipsis" aria-hidden=true

@@ -1,0 +1,56 @@
+// exact-scheduler: the events as a list under their days. A virtualized
+// list, so a year of events scrolls as a week does.
+
+use SchedulerNames, SchedulerStrings, SchedulerSegment from "./shapes.contract"
+use dayTitle from "./text.contract"
+use tintOf from "./text.contract"
+
+// The first day on or after `day` that has events, or "".
+fn firstFrom(days: string[], day: string): string = match first(days.filter(d => d >= day)) { case some(d) => d, case none => "" }
+
+component Agenda
+  props
+    id: string
+    segments: SchedulerSegment[]
+    from: string
+    today: string
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    loading: bool
+    pressEvent: action
+  derive days = segments.filter(s => s.order == 0).map(s => s.day)
+  derive target = firstFrom(days, from)
+  task place when not loading and target != "" key=target
+    after(1, show)
+  action show
+    scrollIntoView("scheduler-agenda", target, block="start")
+  action one(eventId: string)
+    pressEvent(eventId)
+  view
+    column flex=1 min-height=0 testId=id
+      if loading
+        row role="status" padding=24 gap=8 justify-content="center" align-items="center" testId=`${id}-loading`
+          progress aria-hidden="true"
+          text strings.loading font="-exact-subheadline" color="-exact-secondary-label"
+      else if days.length == 0
+        text strings.noEvents role="status" padding=24 text-align="center" font="-exact-subheadline" color="-exact-secondary-label" testId=`${id}-empty`
+      list id="scheduler-agenda" virtualized=true appearance="none" estimated-item-height=120 flex=1 min-height=0 aria-label=label testId=`${id}-list`
+        for day in (loading ? [] : days) key=day
+          column padding="8px 16px" gap=4 testId=`${id}-day-${day}`
+            text (day == today ? `${strings.today} · ${dayTitle(names, day)}` : dayTitle(names, day)) role="heading" aria-level=3 font="-exact-footnote" font-weight=600 color=(day == today ? "AccentColor" : "-exact-secondary-label") padding="4px 0" testId=`${id}-title-${day}`
+            for s in segments.filter(x => x.day == day) key=s.key
+              AgendaEvent(segment=s, press=one(s.id), testId=`${id}-event-${s.key}`)
+
+component AgendaEvent
+  props
+    segment: SchedulerSegment
+    press: action
+    testId: string
+  derive s = segment
+  view
+    button press=press aria-label=[s.title, s.time, s.detail].filter(x => x != "").join(", ") appearance="none" display="flex" flex-direction="row" align-items="stretch" gap=10 padding="8px 12px" min-height=48 width="100%" box-sizing="border-box" border-radius=12 background-color="-exact-secondary-background" testId=testId
+      view width=4 border-radius=2 flex-shrink=0 background-color=tintOf(s.tint) aria-hidden=true
+      column flex=1 min-width=0 gap=2 align-items="flex-start" justify-content="center" aria-hidden=true
+        text s.title font="-exact-body" color="-exact-label" text-align="start" overflow-wrap="anywhere"
+        text [s.time, s.detail].filter(x => x != "").join(" · ") font="-exact-footnote" color="-exact-label" text-align="start" overflow-wrap="anywhere"

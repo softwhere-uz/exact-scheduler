@@ -1,0 +1,73 @@
+// exact-scheduler: a month with its events written in the days, for a wide
+// window. On a phone, a `MonthCalendar` with dots over an `Agenda` reads
+// better.
+
+use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerSegment, SchedulerViewport from "./shapes.contract"
+use monthDays, monthOf, dateOf, addMonths, monthAllowed, weekdayOf from "./days.contract"
+use monthTitle, dayWords, localDigits, weekWords, moreText from "./text.contract"
+use SchedulerBar, SchedulerWeekdays, SchedulerChip, pageMotion, schedulerForward, schedulerBackward from "./parts.contract"
+
+component MonthSchedule
+  props
+    id: string
+    month: string
+    today: string
+    segments: SchedulerSegment[]
+    rules: SchedulerRules
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    maxEvents: number
+    rtl: bool
+    pick: action
+    pressEvent: action
+    turnTo: action
+  resource screen = exactViewport() as shape SchedulerViewport
+  state step = 0
+  derive days = monthDays(month, names.firstDay)
+  action turn(n: number)
+    let next = addMonths(`${monthOf(month)}-01`, n)
+    if monthAllowed(rules, monthOf(next))
+      step = n
+      turnTo(next)
+  action unused
+    step = 0
+  action pickDay(day: string)
+    pick(day)
+  action pressOne(eventId: string)
+    pressEvent(eventId)
+  view
+    column gap=4 testId=id
+      SchedulerBar(id=id, title=monthTitle(names, month), titleLabel="", previousLabel=strings.previousMonth, nextLabel=strings.nextMonth, canPrevious=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, -1))), canNext=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, 1))), opens=false, expanded=false, previous=turn(-1), next=turn(1), open=unused)
+      column role="table" aria-label=`${label}, ${monthTitle(names, month)}` testId=`${id}-grid`
+        SchedulerWeekdays(names=names, numbers=false, short=true)
+        for page in [monthOf(month)] key=page
+          column animation=pageMotion(screen.prefersReducedMotion, step, rtl) border-top="1px solid -exact-separator"
+            for w in range(days.length / 7) key=`${w}`
+              row role="row" aria-label=weekWords(names, strings, days, w) align-items="stretch" border-bottom="1px solid -exact-separator"
+                for day in days.slice(w * 7, w * 7 + 7) key=day
+                  MonthScheduleDay(id=id, day=day, today=today, inside=(monthOf(day) == monthOf(month)), segments=segments.filter(s => s.day == day), names=names, strings=strings, maxEvents=maxEvents, pick=pickDay(day), pressEvent=pressOne)
+
+component MonthScheduleDay
+  props
+    id: string
+    day: string
+    today: string
+    inside: bool
+    segments: SchedulerSegment[]
+    names: SchedulerNames
+    strings: SchedulerStrings
+    maxEvents: number
+    pick: action
+    pressEvent: action
+  action one(eventId: string)
+    pressEvent(eventId)
+  view
+    column role="cell" flex="1 1 0%" min-width=0 min-height=104 gap=2 padding=2 box-sizing="border-box" background-color=(names.weekend.includes(weekdayOf(day)) ? "-exact-quaternary-fill" : "transparent") testId=`${id}-cell-${day}`
+      button press=pick aria-label=dayWords(names, day, [(day == today ? strings.today : "")]) aria-current=(day == today ? "date" : "false") appearance="none" background-color=(day == today ? "AccentColor" : "transparent") align-self="flex-end" min-width=28 min-height=28 padding="0 4px" border-radius=14 display="flex" align-items="center" justify-content="center" testId=`${id}-day-${day}`
+        text localDigits(names.digits, dateOf(day)) font-size="min(-exact-footnote, 16px)" font-variant-numeric="tabular-nums" color=(day == today ? "AccentColorText" : (inside ? "-exact-label" : "-exact-secondary-label")) aria-hidden=true
+      for s in segments.slice(0, maxEvents) key=s.key
+        SchedulerChip(segment=s, press=one(s.id), testId=`${id}-event-${s.key}`)
+      if segments.length > maxEvents
+        button press=pick aria-label=dayWords(names, day, [moreText(strings, names, segments.length - maxEvents)]) appearance="none" background-color="transparent" min-height=24 padding="0 4px" display="flex" align-items="center" testId=`${id}-more-${day}`
+          text moreText(strings, names, segments.length - maxEvents) font-size="min(-exact-caption1, 14px)" color="-exact-secondary-label" aria-hidden=true

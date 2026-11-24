@@ -1,0 +1,65 @@
+// exact-scheduler: day keys and their arithmetic, as functions an app may
+// call too. A key is "YYYY-MM-DD" in the Gregorian calendar, so keys compare
+// as text in date order.
+
+use SchedulerRules, SchedulerRange from "./shapes.contract"
+
+fn whole(s: string): number = match parseNumber(s) { case some(n) => n, case none => 0 }
+fn yearOf(day: string): number = whole(day.slice(0, 4))
+// The month, 0 (January) to 11.
+fn monthIndexOf(day: string): number = whole(day.slice(5, 7)) - 1
+fn dateOf(day: string): number = whole(day.slice(8, 10))
+// A day's month as a key: "2026-11".
+fn monthOf(day: string): string = day.slice(0, 7)
+
+// Days since 1970-01-01 of a date (Howard Hinnant's days_from_civil): `y` is
+// the year counted from March, `m` the month (0 is January).
+fn civil(y: number, m: number, d: number): number = floor(y / 400) * 146097 + (y - floor(y / 400) * 400) * 365 + floor((y - floor(y / 400) * 400) / 4) - floor((y - floor(y / 400) * 400) / 100) + floor((153 * ((m + 10) % 12) + 2) / 5) + d - 1 - 719468
+fn civilDay(y: number, m: number, d: number): number = civil((m < 2 ? y - 1 : y), m, d)
+
+// A day's number (days since 1970-01-01), and the key of a number.
+fn dayNumber(day: string): number = civilDay(yearOf(day), monthIndexOf(day), dateOf(day))
+fn dayKeyOf(n: number): string = formatDate(n * 86400000, 0, "iso")
+fn addDays(day: string, n: number): string = dayKeyOf(dayNumber(day) + n)
+
+fn mod(a: number, b: number): number = (a % b + b) % b
+// 0 is Sunday.
+fn weekdayOf(day: string): number = mod(dayNumber(day) + 4, 7)
+fn startOfWeek(day: string, firstDay: number): string = addDays(day, 0 - mod(weekdayOf(day) - firstDay, 7))
+
+// A month is counted as years * 12 + month.
+fn monthCount(day: string): number = yearOf(day) * 12 + monthIndexOf(day)
+fn monthStart(count: number): number = civilDay(floor(count / 12), mod(count, 12), 1)
+fn daysInMonth(day: string): number = monthStart(monthCount(day) + 1) - monthStart(monthCount(day))
+// The same date `n` months away, or that month's last day.
+fn addMonths(day: string, n: number): string = dayKeyOf(min(monthStart(monthCount(day) + n) + dateOf(day) - 1, monthStart(monthCount(day) + n + 1) - 1))
+
+// ISO 8601's week number of the week a day is in.
+fn weekNumberOf(day: string): number = isoWeek(dayNumber(day) - mod(dayNumber(day) + 3, 7) + 3)
+fn isoWeek(thursday: number): number = floor((thursday - civilDay(yearOf(dayKeyOf(thursday)), 0, 1)) / 7) + 1
+
+// The days of a month's grid in whole weeks: the month's own (four to six
+// weeks), with the neighbours' days that fill the first and the last.
+fn monthDays(month: string, firstDay: number): string[] = gridFrom(dayNumber(`${monthOf(month)}-01`), mod(weekdayOf(`${monthOf(month)}-01`) - firstDay, 7), daysInMonth(`${monthOf(month)}-01`))
+fn gridFrom(first: number, lead: number, days: number): string[] = range(ceil((lead + days) / 7) * 7).map(i => dayKeyOf(first - lead + i))
+
+// Rules that allow every day.
+fn anyDay(): SchedulerRules = SchedulerRules(minDay="", maxDay="", disabledDays=[], disabledWeekdays=[])
+fn withinLimits(rules: SchedulerRules, day: string): bool = (rules.minDay == "" or day >= rules.minDay) and (rules.maxDay == "" or day <= rules.maxDay)
+fn dayAllowed(rules: SchedulerRules, day: string): bool = withinLimits(rules, day) and not rules.disabledDays.includes(day) and not rules.disabledWeekdays.includes(weekdayOf(day))
+// Whether a month ("2026-11") has a day inside the limits.
+fn monthAllowed(rules: SchedulerRules, month: string): bool = (rules.minDay == "" or month >= monthOf(rules.minDay)) and (rules.maxDay == "" or month <= monthOf(rules.maxDay))
+fn clampDay(rules: SchedulerRules, day: string): string = (rules.minDay != "" and day < rules.minDay) ? rules.minDay : ((rules.maxDay != "" and day > rules.maxDay) ? rules.maxDay : day)
+
+fn inRange(r: SchedulerRange, day: string): bool = r.start != "" and r.end != "" and day >= r.start and day <= r.end
+// The days from one key to another, both in it.
+fn daysBetween(from: string, to: string): string[] = range(max(0, dayNumber(to) - dayNumber(from) + 1)).map(i => addDays(from, i))
+fn clearOf(rules: SchedulerRules, from: string, to: string): bool = daysBetween(from, to).filter(d => not dayAllowed(rules, d)).length == 0
+// A range after a day is pressed: the first press starts it, a press on or
+// after the start ends it, and any other starts again. A range over a day
+// the rules refuse, or longer than `maxDays` (0 for no limit), starts again
+// at the pressed day.
+fn nextRange(r: SchedulerRange, day: string, rules: SchedulerRules, maxDays: number): SchedulerRange = (r.start != "" and r.end == "" and day >= r.start and (maxDays <= 0 or dayNumber(day) - dayNumber(r.start) < maxDays) and clearOf(rules, r.start, day)) ? SchedulerRange(start=r.start, end=day) : SchedulerRange(start=day, end="")
+
+// The day a key moves the focus to in a month grid, or "" for another key.
+fn moveDay(k: string, day: string, firstDay: number, rtl: bool): string = k == "ArrowRight" ? addDays(day, (rtl ? -1 : 1)) : (k == "ArrowLeft" ? addDays(day, (rtl ? 1 : -1)) : (k == "ArrowDown" ? addDays(day, 7) : (k == "ArrowUp" ? addDays(day, -7) : (k == "Home" ? startOfWeek(day, firstDay) : (k == "End" ? addDays(startOfWeek(day, firstDay), 6) : (k == "PageDown" ? addMonths(day, 1) : (k == "PageUp" ? addMonths(day, -1) : "")))))))

@@ -1,0 +1,31 @@
+// exact-scheduler: a day, a week or a month in the app's names.
+
+use SchedulerNames, SchedulerStrings, SchedulerMark from "./shapes.contract"
+use yearOf, monthIndexOf, dateOf, weekdayOf, addDays, weekNumberOf from "./days.contract"
+
+fn named(list: string[], i: number): string = match list.at(i) { case some(s) => s, case none => "" }
+fn digitAt(digits: string, i: number): string = digits.slice(i, i + 1)
+// A whole number in the locale's digits.
+fn localDigits(digits: string, n: number): string = (digits == "" or digits == "0123456789") ? `${n}` : `${n}`.split("").map(c => (match parseNumber(c) { case some(d) => digitAt(digits, d), case none => c })).join("")
+
+fn fill(pattern: string, names: SchedulerNames, day: string): string = pattern.replaceAll("{year}", localDigits(names.digits, yearOf(day))).replaceAll("{monthInDate}", named(names.monthsInDate, monthIndexOf(day))).replaceAll("{monthShort}", named(names.monthsShort, monthIndexOf(day))).replaceAll("{monthNumber}", localDigits(names.digits, monthIndexOf(day) + 1)).replaceAll("{month}", named(names.months, monthIndexOf(day))).replaceAll("{weekday}", named(names.weekdays, weekdayOf(day))).replaceAll("{day}", localDigits(names.digits, dateOf(day)))
+
+// "November 2026", "Tuesday, November 24", "Nov 24".
+fn monthTitle(names: SchedulerNames, day: string): string = fill(names.monthTitle, names, day)
+fn dayTitle(names: SchedulerNames, day: string): string = fill(names.dayTitle, names, day)
+fn dayShort(names: SchedulerNames, day: string): string = fill(names.dayShort, names, day)
+// "Nov 22 – 28" is not every language's; the ends are written whole.
+fn weekTitle(names: SchedulerNames, from: string, days: number): string = `${dayShort(names, from)} – ${dayShort(names, addDays(from, days - 1))}`
+
+// The words of a day cell: the date, then what is true of it.
+fn dayWords(names: SchedulerNames, day: string, extras: string[]): string = [dayTitle(names, day)].concat(extras.filter(s => s != "")).join(", ")
+
+fn markOf(marks: SchedulerMark[], day: string): SchedulerMark = match first(marks.filter(m => m.day == day)) { case some(m) => m, case none => SchedulerMark(day=day, tints=[], label="") }
+fn tintOf(tint: string): string = tint == "" ? "AccentColor" : tint
+fn weekOrder(firstDay: number): number[] = range(7).map(i => (firstDay + i) % 7)
+fn moreText(strings: SchedulerStrings, names: SchedulerNames, n: number): string = strings.more.replaceAll("{count}", localDigits(names.digits, n))
+
+// The ISO number of the week a row of a month's grid is, by its fourth day,
+// and its words.
+fn weekOf(day: string): number = weekNumberOf(addDays(day, 3))
+fn weekWords(names: SchedulerNames, strings: SchedulerStrings, days: string[], w: number): string = match days.at(w * 7) { case some(d) => `${strings.week} ${localDigits(names.digits, weekOf(d))}`, case none => strings.week }

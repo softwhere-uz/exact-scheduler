@@ -1,0 +1,228 @@
+// exact-scheduler: one to seven days as columns of hours, with all-day
+// events above, overlapping events side by side, and a line at the time now.
+//
+// The keyboard: events are Tab stops in day order. With `slots`, one hour is
+// a Tab stop too, and the arrows move it by an hour or a day.
+
+use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerSegment, SchedulerViewport from "./shapes.contract"
+use addDays, startOfWeek, dateOf, weekdayOf, withinLimits, dayAllowed, daysBetween from "./days.contract"
+use dayTitle, weekTitle, dayWords, localDigits, named, tintOf from "./text.contract"
+use SchedulerBar, SchedulerChip, pageMotion, swipeWay, schedulerForward, schedulerBackward from "./parts.contract"
+
+// The hours of a day that no event touches: the ones drawn as slots.
+fn freeHours(timed: SchedulerSegment[], day: string): number[] = range(24).filter(h => timed.filter(s => s.day == day and s.startMinute < h * 60 + 60 and max(s.endMinute, s.startMinute + 1) > h * 60).length == 0)
+// The first free hour from `h` on, else the last one before it.
+fn nearHour(free: number[], h: number): number = match first(free.filter(x => x >= h)) { case some(x) => x, case none => (match free.at(-1) { case some(x) => x, case none => h }) }
+fn hourBefore(free: number[], h: number): number = match free.filter(x => x < h).at(-1) { case some(x) => x, case none => nearHour(free, h) }
+
+// One day.
+component DayTimeline
+  props
+    id: string
+    day: string
+    today: string
+    nowMinute: number
+    segments: SchedulerSegment[]
+    rules: SchedulerRules
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    hourHeight: number
+    openHour: number
+    slots: bool
+    rtl: bool
+    pressEvent: action
+    pressSlot: action
+    pickDay: action
+    turnTo: action
+  action event(eventId: string)
+    pressEvent(eventId)
+  action slot(at: string, minute: number)
+    pressSlot(at, minute)
+  action head(at: string)
+    pickDay(at)
+  action go(at: string)
+    turnTo(at)
+  view
+    Timeline(id=id, from=day, days=1, today=today, nowMinute=nowMinute, segments=segments, rules=rules, names=names, strings=strings, label=label, hourHeight=hourHeight, openHour=openHour, slots=slots, rtl=rtl, pressEvent=event, pressSlot=slot, pickDay=head, turnTo=go)
+
+// The week a day is in, from the locale's first day.
+component WeekTimeline
+  props
+    id: string
+    day: string
+    today: string
+    nowMinute: number
+    segments: SchedulerSegment[]
+    rules: SchedulerRules
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    hourHeight: number
+    openHour: number
+    slots: bool
+    rtl: bool
+    pressEvent: action
+    pressSlot: action
+    pickDay: action
+    turnTo: action
+  action event(eventId: string)
+    pressEvent(eventId)
+  action slot(at: string, minute: number)
+    pressSlot(at, minute)
+  action head(at: string)
+    pickDay(at)
+  action go(at: string)
+    turnTo(at)
+  view
+    Timeline(id=id, from=startOfWeek(day, names.firstDay), days=7, today=today, nowMinute=nowMinute, segments=segments, rules=rules, names=names, strings=strings, label=label, hourHeight=hourHeight, openHour=openHour, slots=slots, rtl=rtl, pressEvent=event, pressSlot=slot, pickDay=head, turnTo=go)
+
+// `days` days from `from`.
+component Timeline
+  props
+    id: string
+    from: string
+    days: number
+    today: string
+    nowMinute: number
+    segments: SchedulerSegment[]
+    rules: SchedulerRules
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    hourHeight: number
+    openHour: number
+    slots: bool
+    rtl: bool
+    pressEvent: action
+    pressSlot: action
+    pickDay: action
+    turnTo: action
+  resource screen = exactViewport() as shape SchedulerViewport
+  state step = 0
+  state slotDay = 0
+  state slotHour = 9
+  state wanted = ""
+  state fromX = 0
+  state fromY = 0
+  state swiped = false
+  derive still = screen.prefersReducedMotion
+  derive shown = range(days).map(i => addDays(from, i))
+  derive last = addDays(from, days - 1)
+  derive visible = segments.filter(s => s.day >= from and s.day <= last)
+  derive allDay = visible.filter(s => s.allDay)
+  derive timed = visible.filter(s => not s.allDay)
+  derive canPrevious = withinLimits(rules, addDays(from, -1)) or (rules.maxDay != "" and from > rules.maxDay)
+  derive canNext = withinLimits(rules, addDays(last, 1)) or (rules.minDay != "" and last < rules.minDay)
+
+  action turn(n: number)
+    if (n > 0 ? canNext : canPrevious)
+      step = n
+      turnTo(addDays(from, n * days))
+  // A sideways drag turns the page, from a finger on a button too (a
+  // `swipeleft` leaves those to the button), so it is read from the pointer.
+  // The press that the same contact may end in is not one.
+  action down(e: PointerEvent)
+    fromX = e.clientX
+    fromY = e.clientY
+    swiped = false
+  action up(e: PointerEvent)
+    let way = swipeWay(e.clientX - fromX, e.clientY - fromY, rtl)
+    if way != 0
+      swiped = true
+      turn(way)
+  task settle when swiped
+    after(80, settled)
+  action settled
+    swiped = false
+  action unused
+    step = 0
+  action event(eventId: string)
+    if not swiped
+      pressEvent(eventId)
+  action head(day: string)
+    pickDay(day)
+  action slot(i: number, hour: number)
+    slotDay = i
+    slotHour = hour
+    let day = addDays(from, i)
+    if not swiped and dayAllowed(rules, day)
+      pressSlot(day, hour * 60)
+  action slotKey(k: string)
+    let side = (k == "ArrowRight" ? 1 : (k == "ArrowLeft" ? -1 : 0)) * (rtl ? -1 : 1)
+    let below = (k == "ArrowDown" ? 1 : (k == "ArrowUp" ? -1 : 0))
+    if slots and (side != 0 or below != 0)
+      preventDefault()
+      let d = max(0, min(days - 1, slotDay + side))
+      let day = addDays(from, d)
+      let free = freeHours(timed, day)
+      let h = below < 0 ? hourBefore(free, slotHour) : nearHour(free, slotHour + below)
+      slotDay = d
+      slotHour = h
+      wanted = `${id}-slot-${d}-${h}`
+  task follow when wanted != "" key=wanted
+    after(1, land)
+  action land
+    focus(wanted)
+    wanted = ""
+
+  view
+    column flex=1 min-height=0 testId=id
+      SchedulerBar(id=id, title=(days == 1 ? dayTitle(names, from) : weekTitle(names, from, days)), titleLabel="", previousLabel=(days == 1 ? strings.previousDay : strings.previousWeek), nextLabel=(days == 1 ? strings.nextDay : strings.nextWeek), canPrevious=canPrevious, canNext=canNext, opens=false, expanded=false, previous=turn(-1), next=turn(1), open=unused)
+      if days > 1
+        row padding-bottom=4
+          view width=52 flex-shrink=0 aria-hidden=true
+          for day in shown key=day
+            button press=head(day) aria-label=dayWords(names, day, [(day == today ? strings.today : "")]) aria-current=(day == today ? "date" : "false") appearance="none" background-color="transparent" flex="1 1 0%" min-width=0 min-height=44 padding=0 display="flex" flex-direction="column" align-items="center" testId=`${id}-head-${day}`
+              text (screen.width >= 640 ? named(names.weekdaysShort, weekdayOf(day)) : named(names.weekdaysNarrow, weekdayOf(day))) font-size="min(-exact-caption1, 14px)" color="-exact-secondary-label" white-space="nowrap" aria-hidden=true
+              view min-width=28 height=28 border-radius=14 display="flex" align-items="center" justify-content="center" background-color=(day == today ? "AccentColor" : "transparent") aria-hidden=true
+                text localDigits(names.digits, dateOf(day)) font-size="min(-exact-subheadline, 18px)" font-weight=600 font-variant-numeric="tabular-nums" color=(day == today ? "AccentColorText" : (names.weekend.includes(weekdayOf(day)) ? "-exact-secondary-label" : "-exact-label"))
+      if allDay.length > 0
+        row padding="2px 0" border-top="1px solid -exact-separator" role="group" aria-label=strings.allDay testId=`${id}-all-day`
+          text strings.allDay width=52 flex-shrink=0 padding="3px 4px" box-sizing="border-box" font-size="min(-exact-caption2, 12px)" color="-exact-secondary-label" text-align="end" overflow="hidden" aria-hidden=true
+          for day in shown key=day
+            column flex="1 1 0%" min-width=0 gap=2 padding="0 1px" box-sizing="border-box"
+              for s in allDay.filter(x => x.day == day) key=s.key
+                SchedulerChip(segment=s, press=event(s.id), testId=`${id}-event-${s.key}`)
+      scroll scrollTop=(openHour * hourHeight) flex=1 min-height=0 border-top="1px solid -exact-separator" role="group" aria-label=`${label}, ${days == 1 ? dayTitle(names, from) : weekTitle(names, from, days)}` testId=`${id}-scroll`
+        for page in [from] key=page
+          row position="relative" height=`${24 * hourHeight + 12}px` padding-top=12 box-sizing="border-box" key=slotKey pointerdown=down pointerup=up touch-action="pan-y" animation=pageMotion(still, step, rtl) testId=`${id}-hours`
+            view width=52 flex-shrink=0 position="relative" aria-hidden=true
+              for h in range(24) key=`${h}`
+                text named(names.hours, h) position="absolute" top=`${h * hourHeight - 8}px` left=0 right=6 text-align="end" font-size="min(-exact-caption2, 12px)" line-height="16px" color="-exact-secondary-label" white-space="nowrap" overflow="hidden"
+            view position="relative" flex=1 min-width=0
+              for h in range(24) key=`${h}`
+                view position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=1 background-color="-exact-separator" pointer-events="none" aria-hidden=true
+              row position="absolute" inset=0
+                for day, i in shown key=day
+                  view position="relative" flex="1 1 0%" min-width=0 border-left=(i > 0 and not rtl ? "1px solid -exact-separator" : "none") border-right=(i > 0 and rtl ? "1px solid -exact-separator" : "none") role="group" aria-label=dayWords(names, day, [(day == today ? strings.today : "")]) testId=`${id}-column-${day}`
+                    if slots
+                      for h in freeHours(timed, day) key=`${h}`
+                        button id=`${id}-slot-${i}-${h}` press=slot(i, h) tabindex=(i == slotDay and h == nearHour(freeHours(timed, day), slotHour) ? 0 : -1) aria-disabled=(not dayAllowed(rules, day)) aria-label=`${dayTitle(names, day)}, ${named(names.hours, h)}` appearance="none" background-color="transparent" position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=`${hourHeight}px` padding=0 testId=`${id}-slot-${day}-${h}`
+                          text "" aria-hidden=true
+                    for s in timed.filter(x => x.day == day) key=s.key
+                      TimelineEvent(segment=s, hourHeight=hourHeight, rtl=rtl, roomy=(days == 1), press=event(s.id), testId=`${id}-event-${s.key}`)
+                    if day == today and nowMinute >= 0
+                      view position="absolute" left=0 right=0 top=`${nowMinute * hourHeight / 60 - 1}px` height=2 background-color="-exact-system-red" pointer-events="none" role="img" aria-label=strings.now testId=`${id}-now`
+
+// A timed event in its lane, at its time.
+component TimelineEvent
+  props
+    segment: SchedulerSegment
+    hourHeight: number
+    rtl: bool
+    roomy: bool
+    press: action
+    testId: string
+  derive s = segment
+  derive side = `${100 * s.lane / s.lanes}%`
+  derive tall = max(24, (s.endMinute - s.startMinute) * hourHeight / 60 - 1)
+  view
+    view position="absolute" top=`${s.startMinute * hourHeight / 60}px` height=`${tall}px` left=(rtl ? "auto" : side) right=(rtl ? side : "auto") width=`${100 / s.lanes}%` padding="0 1px" box-sizing="border-box"
+      button press=press aria-label=[s.title, s.time, s.detail].filter(x => x != "").join(", ") appearance="none" display="flex" flex-direction="row" align-items="stretch" position="relative" overflow="hidden" padding=0 width="100%" height="100%" border-radius=6 background-color="-exact-background" testId=testId
+        view position="absolute" inset=0 background-color=tintOf(s.tint) opacity=0.18 pointer-events="none" aria-hidden=true
+        view width=3 flex-shrink=0 background-color=tintOf(s.tint) aria-hidden=true
+        column flex=1 min-width=0 padding=(roomy ? "3px 4px" : "3px 2px") overflow="hidden" align-items="flex-start" aria-hidden=true
+          text s.title width="100%" font-size="min(-exact-caption1, 14px)" line-height="18px" font-weight=600 color="-exact-label" text-align="start" overflow="hidden" text-overflow="ellipsis" line-clamp=(roomy ? 1 : max(1, floor((tall - 6) / 18))) overflow-wrap="anywhere"
+          if roomy and tall >= 44
+            text (s.detail == "" ? s.time : `${s.time} · ${s.detail}`) width="100%" font-size="min(-exact-caption2, 13px)" line-height="16px" color="-exact-label" text-align="start" white-space="nowrap" overflow="hidden" text-overflow="ellipsis"

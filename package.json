@@ -1,0 +1,26 @@
+{
+  "name": "exact-scheduler",
+  "version": "0.1.0",
+  "description": "Calendar and scheduler views for Expo Exact in pure Contract, so they draw on Android, iOS, macOS, web, Windows and Linux with no native code: a month grid with marked dates, a month schedule, day and week timelines, an agenda, and date and date-range pickers. Locale names, week start and event layout come from data helpers for app.ts.",
+  "license": "MIT",
+  "author": "softwhere.uz <kamuranbek1998@gmail.com> (https://github.com/softwhere-uz)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/softwhere-uz/exact-scheduler.git"
+  },
+  "homepage": "https://github.com/softwhere-uz/exact-scheduler#readme",
+  "bugs": "https://github.com/softwhere-uz/exact-scheduler/issues",
+  "keywords": ["exact", "expo-exact", "contract", "calendar", "scheduler", "agenda", "timeline", "week-view", "month-view", "date-picker", "date-range-picker"],
+  "type": "module",
+  "exports": {
+    ".": "./index.contract",
+    "./data": {
+      "types": "./data/index.d.ts",
+      "default": "./data/index.js"
+    }
+  },
+  "files": ["index.contract", "src/*.contract", "data/index.js", "data/index.d.ts", "README.md", "CHANGELOG.md", "LICENSE"],
+  "scripts": {
+    "test": "bun test test/"
+  }
+}

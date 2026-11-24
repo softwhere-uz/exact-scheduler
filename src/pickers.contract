@@ -1,0 +1,52 @@
+// exact-scheduler: a date picker and a date-range picker, a month calendar
+// that turns its own pages. The app holds the value.
+
+use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerMark, SchedulerRange from "./shapes.contract"
+use nextRange from "./days.contract"
+use MonthCalendar from "./month.contract"
+
+fn opening(shown: string, value: string, today: string): string = shown != "" ? shown : (value != "" ? value : today)
+
+// One day. `change` hears the day pressed.
+component DatePicker
+  props
+    id: string
+    value: string
+    today: string
+    marks: SchedulerMark[]
+    rules: SchedulerRules
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    rtl: bool
+    change: action
+  state shown = ""
+  action go(month: string)
+    shown = month
+  action choose(day: string)
+    change(day)
+  view
+    MonthCalendar(id=id, month=opening(shown, value, today), today=today, selected=(value == "" ? [] : [value]), range=SchedulerRange(start="", end=""), marks=marks, rules=rules, names=names, strings=strings, label=label, weekNumbers=false, outsideDays=true, rtl=rtl, pick=choose, turnTo=go)
+
+// A range of days. `change` hears a `SchedulerRange` at each press: first
+// with no end, then with both.
+component DateRangePicker
+  props
+    id: string
+    value: SchedulerRange
+    today: string
+    marks: SchedulerMark[]
+    rules: SchedulerRules
+    maxDays: number
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    rtl: bool
+    change: action
+  state shown = ""
+  action go(month: string)
+    shown = month
+  action choose(day: string)
+    change(nextRange(value, day, rules, maxDays))
+  view
+    MonthCalendar(id=id, month=opening(shown, value.start, today), today=today, selected=[], range=value, marks=marks, rules=rules, names=names, strings=strings, label=label, weekNumbers=false, outsideDays=false, rtl=rtl, pick=choose, turnTo=go)

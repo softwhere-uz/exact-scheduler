@@ -1,0 +1,95 @@
+// exact-scheduler: the records the views read and send. A day is a key,
+// "2026-11-24", in the app's own zone; a time of day is minutes since its
+// midnight. Every word a person sees or hears is the app's
+// (`SchedulerStrings`, `SchedulerNames`): the package has none of its own.
+
+// One event on one day, as `exact-scheduler/data`'s `toSegments` answers it.
+// `allDay` is drawn in the all-day row. `lane` of `lanes` is its share of
+// the column beside the events it overlaps; `order` its place in the day.
+// `before` and `after` say the event goes on from or into another day. `time` is
+// its time as the person reads it. `tint` is a colour, "" the accent.
+shape SchedulerSegment
+  key: string
+  id: string
+  day: string
+  title: string
+  detail: string
+  tint: string
+  allDay: bool
+  startMinute: number
+  endMinute: number
+  lane: number
+  lanes: number
+  order: number
+  before: bool
+  after: bool
+  time: string
+
+// A marked day: its dots' colours ("" the accent) and what a screen reader
+// hears after the date.
+shape SchedulerMark
+  day: string
+  tints: string[]
+  label: string
+
+// A locale's names, from `schedulerNames` in app.ts or the app's own tables.
+// Weekday lists start on Sunday; `firstDay` and `weekend` count from it (0).
+// `digits` is the ten digits in order, `hours` the 24 hour labels. The
+// patterns hold {month}, {year}, {weekday}, {day}, {monthInDate},
+// {monthShort} and {monthNumber}.
+shape SchedulerNames
+  locale: string
+  months: string[]
+  monthsShort: string[]
+  monthsInDate: string[]
+  weekdays: string[]
+  weekdaysShort: string[]
+  weekdaysNarrow: string[]
+  firstDay: number
+  weekend: number[]
+  digits: string
+  hours: string[]
+  monthTitle: string
+  dayTitle: string
+  dayShort: string
+
+// The views' words, all the app's (a `t("…")` each). `more` holds {count}.
+shape SchedulerStrings
+  previousMonth: string
+  nextMonth: string
+  previousYear: string
+  nextYear: string
+  previousWeek: string
+  nextWeek: string
+  previousDay: string
+  nextDay: string
+  chooseMonth: string
+  today: string
+  allDay: string
+  week: string
+  more: string
+  noEvents: string
+  now: string
+  rangeStart: string
+  rangeEnd: string
+  unavailable: string
+  loading: string
+
+// Which days may be chosen: on or after `minDay`, on or before `maxDay`
+// ("" for no limit), not among `disabledDays`, not on a weekday (0 Sunday)
+// in `disabledWeekdays`. The limits also stop the arrows.
+shape SchedulerRules
+  minDay: string
+  maxDay: string
+  disabledDays: string[]
+  disabledWeekdays: number[]
+
+// A range of days, both ends in it. "" is an end not chosen yet.
+shape SchedulerRange
+  start: string
+  end: string
+
+// What a view reads of the screen.
+shape SchedulerViewport
+  prefersReducedMotion: bool
+  width: number

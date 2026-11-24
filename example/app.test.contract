@@ -1,0 +1,223 @@
+// The example's tests: each view over the pretend events, at a fixed time.
+
+test "a month marks its days, chooses one, and turns its page"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  clock settle
+  expect text "cal-title" == "November 2026"
+  expect tree has "cal-day-2026-11-01"
+  expect tree has "cal-day-2026-12-05"
+  expect tree missing "cal-day-2026-12-06"
+  expect text "chosen" == "Tuesday, November 24"
+  tap "cal-day-2026-11-25"
+  expect text "chosen" == "Wednesday, November 25"
+  expect tree has "row-dentist"
+  tap "row-dentist"
+  expect text "opened" == "Opened: Dentist"
+  tap "cal-next"
+  clock settle
+  expect text "cal-title" == "December 2026"
+  expect text "chosen" == "Wednesday, November 25"
+  tap "cal-previous"
+  tap "cal-day-2026-12-01"
+  clock settle
+  expect text "cal-title" == "December 2026"
+  expect text "chosen" == "Tuesday, December 1"
+  tap "today-month"
+  clock settle
+  expect text "cal-title" == "November 2026"
+
+test "the title opens a year of months"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "cal-title"
+  expect text "cal-title" == "2026"
+  tap "cal-next"
+  expect text "cal-title" == "2027"
+  tap "cal-month-2"
+  clock settle
+  expect text "cal-title" == "February 2027"
+  expect tree missing "cal-months"
+
+test "the arrows move the focus by day and week, and turn the page"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  clock settle
+  type "cal-day-2026-11-24" key "ArrowRight"
+  clock settle
+  expect focused "cal-day-2026-11-25"
+  type "cal-day-2026-11-25" key "ArrowDown"
+  clock settle
+  expect focused "cal-day-2026-12-02"
+  expect text "cal-title" == "December 2026"
+  type "cal-day-2026-12-02" key "Home"
+  clock settle
+  expect focused "cal-day-2026-11-29"
+  expect text "cal-title" == "November 2026"
+  type "cal-day-2026-11-29" key "PageDown"
+  clock settle
+  expect focused "cal-day-2026-12-29"
+  tap "cal-day-2026-12-29"
+  expect text "chosen" == "Tuesday, December 29"
+
+test "a swipe turns the month"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  clock settle
+  tap "cal-grid" drag -120 0 from 200 60
+  clock settle
+  expect text "cal-title" == "December 2026"
+  expect text "chosen" == "Tuesday, November 24"
+  tap "cal-grid" drag 120 0 from 100 60
+  clock settle
+  expect text "cal-title" == "November 2026"
+
+test "a wide window writes the events in the month, and the rest behind a count"
+  size 1280x900
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  clock settle
+  expect text "schedule-title" == "November 2026"
+  expect tree has "schedule-event-birthday@2026-11-24"
+  expect text "schedule-more-2026-11-24" == "+2"
+  tap "schedule-event-dentist@2026-11-25"
+  expect text "opened" == "Opened: Dentist"
+  tap "schedule-more-2026-11-24"
+  clock settle
+  expect state nav.tab == "day"
+  expect text "day-title" == "Tuesday, November 24"
+
+test "a week shows its days, all-day events and the time now, and turns"
+  size 1280x900
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-week"
+  clock settle
+  expect text "week-title" == "Nov 22 – Nov 28"
+  expect tree has "week-all-day"
+  expect tree has "week-event-trip@2026-11-27"
+  expect tree has "week-now"
+  expect tree has "week-event-train@2026-11-25"
+  expect tree has "week-event-train@2026-11-26"
+  tap "week-event-design@2026-11-24"
+  expect text "opened" == "Opened: Design review"
+  tap "week-next"
+  clock settle
+  expect text "week-title" == "Nov 29 – Dec 5"
+  expect tree missing "week-now"
+  tap "week-head-2026-12-01"
+  clock settle
+  expect text "day-title" == "Tuesday, December 1"
+
+test "a day's hour is pressed, and the arrows move among the hours"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-day"
+  clock settle
+  expect tree has "day-event-lunch@2026-11-24"
+  tap "day-slot-2026-11-24-14"
+  expect text "opened" == "Opened: Nov 24, 2:00 PM"
+  type "day-slot-2026-11-24-14" key "ArrowDown"
+  clock settle
+  expect focused "day-slot-2026-11-24-15"
+  expect tree missing "day-slot-2026-11-24-11"
+  type "day-slot-2026-11-24-15" key "ArrowUp"
+  type "day-slot-2026-11-24-14" key "ArrowUp"
+  type "day-slot-2026-11-24-13" key "ArrowUp"
+  clock settle
+  expect focused "day-slot-2026-11-24-8"
+  tap "day-next"
+  clock settle
+  expect text "day-title" == "Wednesday, November 25"
+
+test "a swipe that starts on an event turns the day without opening it"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-day"
+  clock settle
+  tap "day-event-design@2026-11-24" drag 110 4
+  clock settle
+  expect text "day-title" == "Monday, November 23"
+  expect state opened == ""
+
+test "the agenda lists the days with events, and opens at today"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-agenda"
+  clock settle
+  expect text "agenda-title-2026-11-24" == "Today · Tuesday, November 24"
+  tap "agenda-event-lunch@2026-11-24"
+  expect text "opened" == "Opened: Lunch with Ada"
+
+test "a date picker refuses weekends, disabled days and the past"
+  size 390x1800
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-pick"
+  clock settle
+  expect disabled "date-previous"
+  tap "date-day-2026-11-27"
+  expect state picked == ""
+  tap "date-day-2026-11-28"
+  expect state picked == ""
+  tap "date-day-2026-11-23"
+  expect state picked == ""
+  tap "date-day-2026-11-30"
+  expect text "picked" == "Monday, November 30"
+  tap "date-next"
+  tap "date-next"
+  clock settle
+  expect disabled "date-next"
+
+test "a range starts, ends, starts again, and keeps to its length"
+  size 390x1800
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-pick"
+  clock settle
+  tap "stay-day-2026-11-25"
+  expect text "stay" == "Nov 25 – …"
+  tap "stay-day-2026-11-28"
+  expect text "stay" == "Nov 25 – Nov 28"
+  tap "stay-day-2026-11-30"
+  expect text "stay" == "Nov 30 – …"
+  tap "stay-day-2026-11-26"
+  expect text "stay" == "Nov 26 – …"
+  tap "stay-next"
+  clock settle
+  tap "stay-day-2026-12-20"
+  expect text "stay" == "Dec 20 – …"
+  tap "stay-day-2026-12-22"
+  expect text "stay" == "Dec 20 – Dec 22"
+
+test "Arabic lays out right to left, and Left moves on"
+  size 390x844
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  locale "ar"
+  clock data
+  clock settle
+  type "cal-day-2026-11-24" key "ArrowLeft"
+  clock settle
+  expect focused "cal-day-2026-11-25"
+  tap "cal-grid" drag 120 0 from 100 60
+  clock settle
+  expect tree has "cal-day-2026-12-15"

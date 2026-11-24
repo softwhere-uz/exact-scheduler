@@ -1,0 +1,174 @@
+// exact-scheduler: a month of days, with marked dates, chosen days, a range,
+// and a year of months behind its title.
+//
+// The keyboard: one day is a Tab stop. The arrows move by a day or a week
+// (Left and Right swapped right to left), Home and End to the week's ends,
+// Page Up and Page Down by a month; Enter or Space presses the day. The app
+// turns the page when `turnTo` asks.
+
+use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerMark, SchedulerRange, SchedulerViewport from "./shapes.contract"
+use monthDays, monthOf, yearOf, monthIndexOf, dateOf, addMonths, addDays, dayAllowed, monthAllowed, clampDay, withinLimits, moveDay, inRange from "./days.contract"
+use monthTitle, dayWords, localDigits, weekOf, weekWords, markOf, tintOf, named from "./text.contract"
+use SchedulerBar, SchedulerWeekdays, pageMotion, swipeWay, schedulerForward, schedulerBackward, schedulerFade from "./parts.contract"
+
+// The day Tab reaches in a month: the one the keyboard is on, else a chosen
+// one, else today, else the month's first that the limits allow.
+fn tabDay(month: string, active: string, selected: string[], range: SchedulerRange, today: string, rules: SchedulerRules): string = match first([active, range.start].concat(selected).concat([today]).filter(d => monthOf(d) == monthOf(month))) { case some(d) => d, case none => clampDay(rules, `${monthOf(month)}-01`) }
+fn monthKey(year: number, m: number): string = `${year}-${m < 9 ? "0" : ""}${m + 1}`
+fn isPicked(selected: string[], range: SchedulerRange, day: string): bool = selected.includes(day) or (day == range.start and range.start != "") or (day == range.end and range.end != "")
+
+component MonthCalendar
+  props
+    id: string
+    month: string
+    today: string
+    selected: string[]
+    range: SchedulerRange
+    marks: SchedulerMark[]
+    rules: SchedulerRules
+    names: SchedulerNames
+    strings: SchedulerStrings
+    label: string
+    weekNumbers: bool
+    outsideDays: bool
+    rtl: bool
+    pick: action
+    turnTo: action
+  resource screen = exactViewport() as shape SchedulerViewport
+  state active = ""
+  state wanted = ""
+  state step = 0
+  state choosing = false
+  state fromX = 0
+  state fromY = 0
+  state swiped = false
+  state year = 0
+  derive still = screen.prefersReducedMotion
+  derive days = monthDays(month, names.firstDay)
+  derive stop = tabDay(month, active, selected, range, today, rules)
+
+  action turn(n: number)
+    let next = addMonths(`${monthOf(month)}-01`, n)
+    if monthAllowed(rules, monthOf(next))
+      step = n
+      active = ""
+      turnTo(next)
+  // A sideways drag turns the page, from a finger on a button too (a
+  // `swipeleft` leaves those to the button), so it is read from the pointer.
+  // The press that the same contact may end in is not one.
+  action down(e: PointerEvent)
+    fromX = e.clientX
+    fromY = e.clientY
+    swiped = false
+  action up(e: PointerEvent)
+    let way = swipeWay(e.clientX - fromX, e.clientY - fromY, rtl)
+    if way != 0
+      swiped = true
+      turn(way)
+  task settle when swiped
+    after(80, settled)
+  action settled
+    swiped = false
+  action press(day: string)
+    if not swiped and dayAllowed(rules, day)
+      active = day
+      if monthOf(day) != monthOf(month)
+        step = (day > month ? 1 : -1)
+        turnTo(`${monthOf(day)}-01`)
+      pick(day)
+  action gridKey(k: string)
+    let to = moveDay(k, stop, names.firstDay, rtl)
+    if to != ""
+      preventDefault()
+      let next = clampDay(rules, to)
+      active = next
+      wanted = next
+      if monthOf(next) != monthOf(month)
+        step = (next > month ? 1 : -1)
+        turnTo(`${monthOf(next)}-01`)
+  // The focus follows once the day is on the page.
+  task follow when wanted != "" key=`${wanted}/${monthOf(month)}`
+    after(1, land)
+  action land
+    if monthOf(wanted) == monthOf(month)
+      focus(`${id}-day-${wanted}`)
+      wanted = ""
+
+  action toggleYear
+    year = yearOf(month)
+    choosing = not choosing
+  action turnYear(n: number)
+    year = year + n
+  action chooseMonth(m: number)
+    let next = monthKey(year, m)
+    step = 0
+    active = ""
+    choosing = false
+    turnTo(`${next}-01`)
+
+  view
+    column gap=4 testId=id
+      // The months stand in the grid's place, as a date picker's do; they are
+      // not a screen.
+      // exact-accept lower-screen-by-state
+      if choosing
+        SchedulerBar(id=id, title=localDigits(names.digits, year), titleLabel=`${strings.chooseMonth}, ${localDigits(names.digits, year)}`, previousLabel=strings.previousYear, nextLabel=strings.nextYear, canPrevious=(rules.minDay == "" or year > yearOf(rules.minDay)), canNext=(rules.maxDay == "" or year < yearOf(rules.maxDay)), opens=true, expanded=true, previous=turnYear(-1), next=turnYear(1), open=toggleYear)
+        column gap=4 role="group" aria-label=strings.chooseMonth animation=(still ? "none" : "schedulerFade 160ms ease-out both") testId=`${id}-months`
+          for r in range(4) key=`${r}`
+            row gap=4
+              for c in range(3) key=`${c}`
+                button press=chooseMonth(r * 3 + c) disabled=(not monthAllowed(rules, monthKey(year, r * 3 + c))) aria-pressed=(monthKey(year, r * 3 + c) == monthOf(month)) aria-label=monthTitle(names, `${monthKey(year, r * 3 + c)}-01`) appearance="none" flex="1 1 0%" min-width=0 min-height=52 border-radius=12 display="flex" align-items="center" justify-content="center"
+                  background-color=(monthKey(year, r * 3 + c) == monthOf(month) ? "AccentColor" : "-exact-tertiary-fill") opacity=(monthAllowed(rules, monthKey(year, r * 3 + c)) ? 1 : 0.35) testId=`${id}-month-${r * 3 + c + 1}`
+                  text named(names.monthsShort, r * 3 + c) font="-exact-subheadline" text-align="center" color=(monthKey(year, r * 3 + c) == monthOf(month) ? "AccentColorText" : "-exact-label") aria-hidden=true
+      else
+        SchedulerBar(id=id, title=monthTitle(names, month), titleLabel=`${strings.chooseMonth}, ${monthTitle(names, month)}`, previousLabel=strings.previousMonth, nextLabel=strings.nextMonth, canPrevious=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, -1))), canNext=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, 1))), opens=true, expanded=false, previous=turn(-1), next=turn(1), open=toggleYear)
+        column role="grid" aria-label=`${label}, ${monthTitle(names, month)}` key=gridKey pointerdown=down pointerup=up touch-action="pan-y" testId=`${id}-grid`
+          SchedulerWeekdays(names=names, numbers=weekNumbers, short=(screen.width >= 640))
+          for page in [monthOf(month)] key=page
+            column animation=pageMotion(still, step, rtl)
+              for w in range(days.length / 7) key=`${w}`
+                row role="row" align-items="center" aria-label=weekWords(names, strings, days, w)
+                  if weekNumbers
+                    match days.at(w * 7)
+                      case some(d)
+                        view role="rowheader" aria-label=weekWords(names, strings, days, w) width=28
+                          text localDigits(names.digits, weekOf(d)) font-size="min(-exact-caption2, 13px)" color="-exact-secondary-label" text-align="center" font-variant-numeric="tabular-nums" aria-hidden=true
+                      case none
+                        view width=28
+                  for day in days.slice(w * 7, w * 7 + 7) key=day
+                    if monthOf(day) == monthOf(month) or outsideDays
+                      MonthDay(id=id, day=day, names=names, strings=strings, inside=(monthOf(day) == monthOf(month)), isToday=(day == today), isPicked=isPicked(selected, range, day), range=range, mark=markOf(marks, day), allowed=dayAllowed(rules, day), stop=(day == stop), still=still, press=press(day))
+                    else
+                      view role="gridcell" flex="1 1 0%" min-width=0 height=48
+
+
+// A day: its number in a circle, the range's band behind it, its dots below.
+component MonthDay
+  props
+    id: string
+    day: string
+    names: SchedulerNames
+    strings: SchedulerStrings
+    inside: bool
+    isToday: bool
+    isPicked: bool
+    range: SchedulerRange
+    mark: SchedulerMark
+    allowed: bool
+    stop: bool
+    still: bool
+    press: action
+  derive banded = inRange(range, day) and range.start != range.end
+  view
+    button id=`${id}-day-${day}` role="gridcell" press=press tabindex=(stop ? 0 : -1) aria-selected=(isPicked or inRange(range, day)) aria-disabled=(not allowed) aria-current=(isToday ? "date" : "false")
+      aria-label=dayWords(names, day, [(isToday ? strings.today : ""), (day == range.start and range.start != "" ? strings.rangeStart : ""), (day == range.end and range.end != "" ? strings.rangeEnd : ""), (allowed ? "" : strings.unavailable), mark.label])
+      appearance="none" background-color="transparent" position="relative" flex="1 1 0%" min-width=0 height=48 padding=0 border-radius=12 display="flex" flex-direction="column" align-items="center" testId=`${id}-day-${day}`
+      if banded
+        row position="absolute" top=2 left=0 right=0 height=36 pointer-events="none" aria-hidden=true
+          view flex=1 background-color=(day == range.start ? "transparent" : "-exact-secondary-fill")
+          view flex=1 background-color=(day == range.end ? "transparent" : "-exact-secondary-fill")
+      view position="relative" margin-top=2 width=36 height=36 border-radius=18 display="flex" align-items="center" justify-content="center" border-width=2 border-style="solid" box-sizing="border-box" border-color=(isToday and not isPicked ? "AccentColor" : "transparent") background-color=(isPicked ? "AccentColor" : "transparent") transition=(still ? "none" : "background-color 120ms ease-out") pointer-events="none" aria-hidden=true
+        text localDigits(names.digits, dateOf(day)) font-size="min(-exact-body, 20px)" font-weight=(isToday or isPicked ? 600 : 400) font-variant-numeric="tabular-nums" text-decoration-line=(allowed ? "none" : "line-through") color=(isPicked ? "AccentColorText" : (allowed and inside ? "-exact-label" : "-exact-secondary-label"))
+      row gap=3 height=6 margin-top=2 align-items="center" justify-content="center" pointer-events="none" aria-hidden=true
+        for tint, i in mark.tints.slice(0, 3) key=`${i}`
+          view width=5 height=5 border-radius=3 background-color=tintOf(tint)

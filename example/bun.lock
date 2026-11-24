@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "example",
+      "dependencies": {
+        "exact-scheduler": "file:vendor/exact-scheduler-0.1.0.tgz",
+      },
+    },
+  },
+  "packages": {
+    "exact-scheduler": ["exact-scheduler@vendor/exact-scheduler-0.1.0.tgz", {}, "sha512-hRsFD8YPCfVN0GtmbBtm20dnI/RnvNqRGxfnX51CK86sosd6z7VoRB9yfpB8lwQGGtRGE+TkmCDv2q4igJYG4Q=="],
+  }
+}
