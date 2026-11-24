@@ -49,6 +49,19 @@ describe('names', () => {
     expect(['en-US', 'en-GB', 'uz-UZ', 'ar-EG'].map((l) => weekInfo(l).firstDay)).toEqual([0, 1, 1, 6]);
     expect(weekInfo('he-IL').weekend).toEqual([5, 6]);
   });
+  test('week starts with no week data in the engine', () => {
+    const own = Object.getOwnPropertyDescriptor(Intl.Locale.prototype, 'getWeekInfo');
+    const info = Object.getOwnPropertyDescriptor(Intl.Locale.prototype, 'weekInfo');
+    delete Intl.Locale.prototype.getWeekInfo;
+    delete Intl.Locale.prototype.weekInfo;
+    try {
+      expect(['en-US', 'en-GB', 'uz-UZ', 'ar-EG', 'ar-AE', 'en-AU', 'is-IS', 'dv-MV'].map((l) => weekInfo(l).firstDay)).toEqual([0, 1, 1, 6, 1, 1, 0, 5]);
+      expect(['fa-AF', 'fa-IR', 'hi-IN', 'he-IL', 'en-GB'].map((l) => weekInfo(l).weekend)).toEqual([[4, 5], [5], [0], [5, 6], [6, 0]]);
+    } finally {
+      if (own) Object.defineProperty(Intl.Locale.prototype, 'getWeekInfo', own);
+      if (info) Object.defineProperty(Intl.Locale.prototype, 'weekInfo', info);
+    }
+  });
 });
 
 describe('toSegments', () => {

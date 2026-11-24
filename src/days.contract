@@ -49,6 +49,9 @@ fn withinLimits(rules: SchedulerRules, day: string): bool = (rules.minDay == "" 
 fn dayAllowed(rules: SchedulerRules, day: string): bool = withinLimits(rules, day) and not rules.disabledDays.includes(day) and not rules.disabledWeekdays.includes(weekdayOf(day))
 // Whether a month ("2026-11") has a day inside the limits.
 fn monthAllowed(rules: SchedulerRules, month: string): bool = (rules.minDay == "" or month >= monthOf(rules.minDay)) and (rules.maxDay == "" or month <= monthOf(rules.maxDay))
+// Whether the arrows may turn to a month: back as far as the first limit,
+// on as far as the last, so a page outside the limits can be left.
+fn canTurn(rules: SchedulerRules, month: string, n: number): bool = n < 0 ? (rules.minDay == "" or month >= monthOf(rules.minDay)) : (rules.maxDay == "" or month <= monthOf(rules.maxDay))
 fn clampDay(rules: SchedulerRules, day: string): string = (rules.minDay != "" and day < rules.minDay) ? rules.minDay : ((rules.maxDay != "" and day > rules.maxDay) ? rules.maxDay : day)
 
 fn inRange(r: SchedulerRange, day: string): bool = r.start != "" and r.end != "" and day >= r.start and day <= r.end

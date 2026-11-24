@@ -106,6 +106,7 @@ component Timeline
   state fromX = 0
   state fromY = 0
   state swiped = false
+  derive tabSlotDay = min(slotDay, days - 1)
   derive still = screen.prefersReducedMotion
   derive shown = range(days).map(i => addDays(from, i))
   derive last = addDays(from, days - 1)
@@ -153,7 +154,7 @@ component Timeline
     let below = (k == "ArrowDown" ? 1 : (k == "ArrowUp" ? -1 : 0))
     if slots and (side != 0 or below != 0)
       preventDefault()
-      let d = max(0, min(days - 1, slotDay + side))
+      let d = max(0, min(days - 1, tabSlotDay + side))
       let day = addDays(from, d)
       let free = freeHours(timed, day)
       let h = below < 0 ? hourBefore(free, slotHour) : nearHour(free, slotHour + below)
@@ -200,7 +201,7 @@ component Timeline
                       view position="absolute" top=0 bottom=0 left=(rtl ? "auto" : "0px") right=(rtl ? "0px" : "auto") width=1 background-color="-exact-label" opacity=0.14 pointer-events="none" aria-hidden=true
                     if slots
                       for h in freeHours(timed, day) key=`${h}`
-                        button id=`${id}-slot-${i}-${h}` press=slot(i, h) tabindex=(i == slotDay and h == nearHour(freeHours(timed, day), slotHour) ? 0 : -1) aria-disabled=(not dayAllowed(rules, day)) aria-label=`${dayTitle(names, day)}, ${named(names.hours, h)}` appearance="none" background-color="transparent" position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=`${hourHeight}px` padding=0 testId=`${id}-slot-${day}-${h}`
+                        button id=`${id}-slot-${i}-${h}` press=slot(i, h) tabindex=(i == tabSlotDay and h == nearHour(freeHours(timed, day), slotHour) ? 0 : -1) aria-disabled=(not dayAllowed(rules, day)) aria-label=`${dayTitle(names, day)}, ${named(names.hours, h)}` appearance="none" background-color="transparent" position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=`${hourHeight}px` padding=0 testId=`${id}-slot-${day}-${h}`
                           text "" aria-hidden=true
                     for s in timed.filter(x => x.day == day) key=s.key
                       TimelineEvent(segment=s, hourHeight=hourHeight, rtl=rtl, roomy=(days == 1), press=event(s.id), testId=`${id}-event-${s.key}`)

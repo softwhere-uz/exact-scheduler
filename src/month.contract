@@ -7,7 +7,7 @@
 // turns the page when `turnTo` asks.
 
 use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerMark, SchedulerRange, SchedulerViewport from "./shapes.contract"
-use monthDays, monthOf, yearOf, monthIndexOf, dateOf, addMonths, addDays, dayAllowed, monthAllowed, clampDay, withinLimits, moveDay, inRange from "./days.contract"
+use monthDays, monthOf, yearOf, monthIndexOf, dateOf, addMonths, addDays, dayAllowed, monthAllowed, canTurn, clampDay, withinLimits, moveDay, inRange from "./days.contract"
 use monthTitle, dayWords, localDigits, weekOf, weekWords, markOf, tintOf, named from "./text.contract"
 use SchedulerBar, SchedulerWeekdays, pageMotion, swipeWay, schedulerForward, schedulerBackward, schedulerFade from "./parts.contract"
 
@@ -49,7 +49,7 @@ component MonthCalendar
 
   action turn(n: number)
     let next = addMonths(`${monthOf(month)}-01`, n)
-    if monthAllowed(rules, monthOf(next))
+    if canTurn(rules, monthOf(next), n)
       step = n
       active = ""
       turnTo(next)
@@ -121,7 +121,7 @@ component MonthCalendar
                   background-color=(monthKey(year, r * 3 + c) == monthOf(month) ? "AccentColor" : "-exact-tertiary-fill") opacity=(monthAllowed(rules, monthKey(year, r * 3 + c)) ? 1 : 0.35) testId=`${id}-month-${r * 3 + c + 1}`
                   text named(names.monthsShort, r * 3 + c) font="-exact-subheadline" text-align="center" color=(monthKey(year, r * 3 + c) == monthOf(month) ? "AccentColorText" : "-exact-label") aria-hidden=true
       else
-        SchedulerBar(id=id, title=monthTitle(names, month), titleLabel=`${strings.chooseMonth}, ${monthTitle(names, month)}`, previousLabel=strings.previousMonth, nextLabel=strings.nextMonth, canPrevious=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, -1))), canNext=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, 1))), opens=true, expanded=false, previous=turn(-1), next=turn(1), open=toggleYear)
+        SchedulerBar(id=id, title=monthTitle(names, month), titleLabel=`${strings.chooseMonth}, ${monthTitle(names, month)}`, previousLabel=strings.previousMonth, nextLabel=strings.nextMonth, canPrevious=canTurn(rules, monthOf(addMonths(`${monthOf(month)}-01`, -1)), -1), canNext=canTurn(rules, monthOf(addMonths(`${monthOf(month)}-01`, 1)), 1), opens=true, expanded=false, previous=turn(-1), next=turn(1), open=toggleYear)
         column role="grid" aria-label=`${label}, ${monthTitle(names, month)}` key=gridKey pointerdown=down pointerup=up touch-action="pan-y" testId=`${id}-grid`
           SchedulerWeekdays(names=names, numbers=weekNumbers, short=(screen.width >= 640))
           for page in [monthOf(month)] key=page

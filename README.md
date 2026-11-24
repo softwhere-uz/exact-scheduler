@@ -28,8 +28,8 @@ It is not a calendar store: it keeps no events. It pairs with `@exact/calendar` 
 
 | Platform | Status for 0.1.0 |
 | --- | --- |
-| Web | Run: the example passes `bun exact.mjs verify` clean (12 tests, light and dark, two widths, accessibility tree, reload, largest text size). |
-| Linux | Run on the headless painted host: all 12 tests pass. No window was opened. |
+| Web | Run: the example passes `bun exact.mjs verify` clean (13 tests, light and dark, two widths, accessibility tree, reload, largest text size). |
+| Linux | Run on the headless painted host: the 12 tests of the time passed (the 13th, for a picker whose last day is past, ran on the web only). No window was opened. |
 | Android | Run on an API 35 emulator: 11 tests pass (the wide-window one does not apply), plus real touches for swipes, scrolling and taps, in light and dark. Not run on a phone. |
 | iOS | Not built and not run. |
 | macOS | Not built and not run (it needs a Mac). |
@@ -49,7 +49,7 @@ Exact has no releases yet, so the package names the commit it was tested on.
 
 ## Installation
 
-The package's views are not on npm yet (the name is reserved). Until they are, pack it and depend on the tarball:
+0.1.0 is not on npm yet (0.0.1 there only reserves the name). Until they are, pack it and depend on the tarball:
 
 ```sh
 cd exact-scheduler && bun pm pack --destination ../my-app/vendor
@@ -168,7 +168,7 @@ DateRangePicker(id, value, today, marks, rules, maxDays, names, strings, label, 
 
 | Prop | Type | What it is |
 | --- | --- | --- |
-| `value` | `string`, or `SchedulerRange` | The chosen day (`""` for none), or the range. They open on its month, else on today's. |
+| `value` | `string`, or `SchedulerRange` | The chosen day (`""` for none), or the range. They open on its month, else on today's (or the limit nearest to it). |
 | `marks` | `SchedulerMark[]` | Dots under days. |
 | `maxDays` | `number` | The longest range in days, both ends counted; 0 for no limit. |
 | `change` | `action` | `DatePicker`: hears the day. `DateRangePicker`: hears a `SchedulerRange` at each press, first with `end` `""`, then with both. |

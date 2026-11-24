@@ -21,8 +21,8 @@ const DURATION = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)
 // CLDR's week data for engines with no `getWeekInfo`: regions whose week
 // starts on a day other than Monday, and whose weekend is not Saturday and
 // Sunday. 0 is Sunday.
-const SUNDAY_REGIONS = new Set('AG AS AU BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(' '));
-const SATURDAY_REGIONS = new Set('AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '));
+const SUNDAY_REGIONS = new Set('AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(' '));
+const SATURDAY_REGIONS = new Set('AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '));
 const LIKELY_REGION = { en: 'US', ar: 'EG', fa: 'IR', he: 'IL', hi: 'IN', ja: 'JP', ko: 'KR', pt: 'BR', th: 'TH', ur: 'PK', bn: 'BD', id: 'ID', ta: 'IN', te: 'IN' };
 const FRIDAY_SATURDAY = new Set('BH DZ EG IL IQ JO KW LY OM QA SA SD SY YE'.split(' '));
 
@@ -85,8 +85,8 @@ export function weekInfo(locale) {
   const info = typeof parsed.getWeekInfo === 'function' ? parsed.getWeekInfo() : parsed.weekInfo;
   if (info && isFiniteNumber(info.firstDay)) return { firstDay: info.firstDay % 7, weekend: info.weekend.map((d) => d % 7) };
   const region = parsed.region || LIKELY_REGION[parsed.language] || '';
-  const firstDay = SUNDAY_REGIONS.has(region) ? 0 : SATURDAY_REGIONS.has(region) ? 6 : 1;
-  const weekend = FRIDAY_SATURDAY.has(region) ? [5, 6] : region === 'IR' || region === 'AF' ? [5] : [6, 0];
+  const firstDay = region === 'MV' ? 5 : SUNDAY_REGIONS.has(region) ? 0 : SATURDAY_REGIONS.has(region) ? 6 : 1;
+  const weekend = FRIDAY_SATURDAY.has(region) ? [5, 6] : region === 'AF' ? [4, 5] : region === 'IR' ? [5] : region === 'IN' || region === 'UG' ? [0] : [6, 0];
   return { firstDay, weekend };
 }
 

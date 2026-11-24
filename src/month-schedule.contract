@@ -3,7 +3,7 @@
 // better.
 
 use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerSegment, SchedulerViewport from "./shapes.contract"
-use monthDays, monthOf, dateOf, addMonths, monthAllowed, weekdayOf from "./days.contract"
+use monthDays, monthOf, dateOf, addMonths, canTurn, weekdayOf from "./days.contract"
 use monthTitle, dayWords, localDigits, weekWords, moreText from "./text.contract"
 use SchedulerBar, SchedulerWeekdays, SchedulerChip, pageMotion, schedulerForward, schedulerBackward from "./parts.contract"
 
@@ -27,7 +27,7 @@ component MonthSchedule
   derive days = monthDays(month, names.firstDay)
   action turn(n: number)
     let next = addMonths(`${monthOf(month)}-01`, n)
-    if monthAllowed(rules, monthOf(next))
+    if canTurn(rules, monthOf(next), n)
       step = n
       turnTo(next)
   action unused
@@ -38,7 +38,7 @@ component MonthSchedule
     pressEvent(eventId)
   view
     column gap=4 testId=id
-      SchedulerBar(id=id, title=monthTitle(names, month), titleLabel="", previousLabel=strings.previousMonth, nextLabel=strings.nextMonth, canPrevious=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, -1))), canNext=monthAllowed(rules, monthOf(addMonths(`${monthOf(month)}-01`, 1))), opens=false, expanded=false, previous=turn(-1), next=turn(1), open=unused)
+      SchedulerBar(id=id, title=monthTitle(names, month), titleLabel="", previousLabel=strings.previousMonth, nextLabel=strings.nextMonth, canPrevious=canTurn(rules, monthOf(addMonths(`${monthOf(month)}-01`, -1)), -1), canNext=canTurn(rules, monthOf(addMonths(`${monthOf(month)}-01`, 1)), 1), opens=false, expanded=false, previous=turn(-1), next=turn(1), open=unused)
       column role="table" aria-label=`${label}, ${monthTitle(names, month)}` testId=`${id}-grid`
         SchedulerWeekdays(names=names, numbers=false, short=true)
         for page in [monthOf(month)] key=page

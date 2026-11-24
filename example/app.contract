@@ -34,6 +34,7 @@ component Example
   state chosen = ""
   state page = ""
   state picked = ""
+  state born = ""
   state stay = SchedulerRange(start="", end="")
   state opened = ""
   derive today = formatDate(time.epochAtZero + now, time.utcOffset, "iso")
@@ -74,57 +75,63 @@ component Example
     page = ""
   action setPicked(d: string)
     picked = d
+  action setBorn(d: string)
+    born = d
   action setStay(r: SchedulerRange)
     stay = r
 
   view
     main navigationKey=`${top(nav).id}` navigate=follow testId="app" width="100%" height="100%" display="flex" flex-direction="column"
-      column flex=1 min-height=0 position="relative"
-        for tb in nav.tabs key=tb.name
-          column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
-            for e in tb.stack key=e.id
-              column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
-                header display="flex" align-items="center" gap=8 padding="8px 16px"
-                  h1 (tb.name == "month" ? t("tabMonth") : (tb.name == "week" ? t("tabWeek") : (tb.name == "day" ? t("tabDay") : (tb.name == "agenda" ? t("tabAgenda") : t("tabPick"))))) flex=1
-                  button press=goToday testId=`today-${tb.name}`
-                    text t("goToday")
-                if not current(names)
-                  row padding=24 justify-content="center"
-                    progress aria-label=t("loading")
-                else if tb.name == "month"
-                  scroll id=`content-${e.id}` flex=1 min-height=0
-                    if screen.width >= 840
-                      column padding="0 16px 16px"
-                        MonthSchedule(id="schedule", month=month, today=today, segments=events.segments, rules=rules, names=names, strings=strings, label=t("calendar"), maxEvents=3, rtl=rtl, pick=openDay, pressEvent=open, turnTo=turnMonth)
-                    else
-                      column padding="0 8px 16px" gap=12
-                        MonthCalendar(id="cal", month=month, today=today, selected=[day], range=SchedulerRange(start="", end=""), marks=events.marks, rules=rules, names=names, strings=strings, label=t("calendar"), weekNumbers=true, outsideDays=true, rtl=rtl, pick=pickDay, turnTo=turnMonth)
-                        column gap=8 padding="0 8px"
-                          text dayTitle(names, day) role="heading" aria-level=2 font="-exact-headline" testId="chosen"
-                          for s in events.segments.filter(x => x.day == day) key=s.key
-                            button press=open(s.id) buttonStyle="bordered" testId=`row-${s.id}`
-                              text `${s.title}, ${s.time}`
-                          if events.segments.filter(x => x.day == day).length == 0
-                            text t("noEvents") color="-exact-secondary-label" testId="none"
-                else if tb.name == "week"
-                  WeekTimeline(id="week", day=day, today=today, nowMinute=minute, segments=events.segments, rules=rules, names=names, strings=strings, label=t("calendar"), hourHeight=56, openHour=8, slots=false, rtl=rtl, pressEvent=open, pressSlot=slot, pickDay=openDay, turnTo=turn)
-                else if tb.name == "day"
-                  DayTimeline(id="day", day=day, today=today, nowMinute=minute, segments=events.segments, rules=rules, names=names, strings=strings, label=t("calendar"), hourHeight=64, openHour=8, slots=true, rtl=rtl, pressEvent=open, pressSlot=slot, pickDay=openDay, turnTo=turn)
-                else if tb.name == "agenda"
-                  Agenda(id="agenda", segments=events.segments, from=day, today=today, names=names, strings=strings, label=t("calendar"), loading=not current(events), pressEvent=open)
-                else
-                  scroll id=`content-${e.id}` flex=1 min-height=0
-                    column padding=16 gap=24 max-width="26.25rem" width="100%" margin-left="auto" margin-right="auto" box-sizing="border-box"
-                      column gap=8
-                        text t("oneDay") role="heading" aria-level=2 font="-exact-headline"
-                        text (picked == "" ? t("pickHint") : dayTitle(names, picked)) font="-exact-footnote" color="-exact-secondary-label" testId="picked"
-                        DatePicker(id="date", value=picked, today=today, marks=[], rules=workdays, names=names, strings=strings, label=t("oneDay"), rtl=rtl, change=setPicked)
-                      column gap=8
-                        text t("range") role="heading" aria-level=2 font="-exact-headline"
-                        text rangeText(names, stay, t("nothing")) font="-exact-footnote" color="-exact-secondary-label" testId="stay"
-                        DateRangePicker(id="stay", value=stay, today=today, marks=[], rules=SchedulerRules(minDay=today, maxDay="", disabledDays=[], disabledWeekdays=[]), maxDays=15, names=names, strings=strings, label=t("range"), rtl=rtl, change=setStay)
-      if opened != ""
-        text t("pressed", what=opened) role="status" padding="4px 16px" font="-exact-footnote" color="-exact-secondary-label" testId="opened"
+      column flex=1 min-height=0 min-width=0
+        column flex=1 min-height=0 position="relative"
+          for tb in nav.tabs key=tb.name
+            column role="tabpanel" id=`panel-${tb.name}` position="absolute" inset=0
+              for e in tb.stack key=e.id
+                column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column"
+                  header display="flex" align-items="center" gap=8 padding="8px 16px"
+                    h1 (tb.name == "month" ? t("tabMonth") : (tb.name == "week" ? t("tabWeek") : (tb.name == "day" ? t("tabDay") : (tb.name == "agenda" ? t("tabAgenda") : t("tabPick"))))) flex=1
+                    button press=goToday testId=`today-${tb.name}`
+                      text t("goToday")
+                  if not current(names)
+                    row padding=24 justify-content="center"
+                      progress aria-label=t("loading")
+                  else if tb.name == "month"
+                    scroll id=`content-${e.id}` flex=1 min-height=0
+                      if screen.width >= 840
+                        column padding="0 16px 16px"
+                          MonthSchedule(id="schedule", month=month, today=today, segments=events.segments, rules=rules, names=names, strings=strings, label=t("calendar"), maxEvents=3, rtl=rtl, pick=openDay, pressEvent=open, turnTo=turnMonth)
+                      else
+                        column padding="0 8px 16px" gap=12
+                          MonthCalendar(id="cal", month=month, today=today, selected=[day], range=SchedulerRange(start="", end=""), marks=events.marks, rules=rules, names=names, strings=strings, label=t("calendar"), weekNumbers=true, outsideDays=true, rtl=rtl, pick=pickDay, turnTo=turnMonth)
+                          column gap=8 padding="0 8px"
+                            text dayTitle(names, day) role="heading" aria-level=2 font="-exact-headline" testId="chosen"
+                            for s in events.segments.filter(x => x.day == day) key=s.key
+                              button press=open(s.id) buttonStyle="bordered" testId=`row-${s.id}`
+                                text `${s.title}, ${s.time}`
+                            if events.segments.filter(x => x.day == day).length == 0
+                              text t("noEvents") color="-exact-secondary-label" testId="none"
+                  else if tb.name == "week"
+                    WeekTimeline(id="week", day=day, today=today, nowMinute=minute, segments=events.segments, rules=rules, names=names, strings=strings, label=t("calendar"), hourHeight=56, openHour=8, slots=false, rtl=rtl, pressEvent=open, pressSlot=slot, pickDay=openDay, turnTo=turn)
+                  else if tb.name == "day"
+                    DayTimeline(id="day", day=day, today=today, nowMinute=minute, segments=events.segments, rules=rules, names=names, strings=strings, label=t("calendar"), hourHeight=64, openHour=8, slots=true, rtl=rtl, pressEvent=open, pressSlot=slot, pickDay=openDay, turnTo=turn)
+                  else if tb.name == "agenda"
+                    Agenda(id="agenda", segments=events.segments, from=day, today=today, names=names, strings=strings, label=t("calendar"), loading=not current(events), pressEvent=open)
+                  else
+                    scroll id=`content-${e.id}` flex=1 min-height=0
+                      column padding=16 gap=24 max-width="26.25rem" width="100%" margin-left="auto" margin-right="auto" box-sizing="border-box"
+                        column gap=8
+                          text t("oneDay") role="heading" aria-level=2 font="-exact-headline"
+                          text (picked == "" ? t("pickHint") : dayTitle(names, picked)) font="-exact-footnote" color="-exact-secondary-label" testId="picked"
+                          DatePicker(id="date", value=picked, today=today, marks=[], rules=workdays, names=names, strings=strings, label=t("oneDay"), rtl=rtl, change=setPicked)
+                        column gap=8
+                          text t("born") role="heading" aria-level=2 font="-exact-headline"
+                          DatePicker(id="born", value=born, today=today, marks=[], rules=SchedulerRules(minDay="1926-01-01", maxDay="2008-11-24", disabledDays=[], disabledWeekdays=[]), names=names, strings=strings, label=t("born"), rtl=rtl, change=setBorn)
+                        column gap=8
+                          text t("range") role="heading" aria-level=2 font="-exact-headline"
+                          text rangeText(names, stay, t("nothing")) font="-exact-footnote" color="-exact-secondary-label" testId="stay"
+                          DateRangePicker(id="stay", value=stay, today=today, marks=[], rules=SchedulerRules(minDay=today, maxDay="", disabledDays=[], disabledWeekdays=[]), maxDays=15, names=names, strings=strings, label=t("range"), rtl=rtl, change=setStay)
+        if opened != ""
+          text t("pressed", what=opened) role="status" padding="4px 16px" font="-exact-footnote" color="-exact-secondary-label" testId="opened"
       row role="tablist" testId="tabs"
         button role="tab" aria-controls="panel-month" aria-selected=(nav.tab == "month") press=tab("month") testId="tab-month" flex=1
           image "symbol:calendar"

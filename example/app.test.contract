@@ -222,3 +222,20 @@ test "Arabic lays out right to left, and Left moves on"
   tap "cal-grid" drag 120 0 from 100 60
   clock settle
   expect tree has "cal-day-2026-12-15"
+
+test "a picker whose last day is past opens there, and its arrows work"
+  size 390x1800
+  epoch "2026-11-24T09:12:00Z"
+  time-zone "UTC"
+  clock data
+  tap "tab-pick"
+  clock settle
+  expect text "born-title" == "November 2008"
+  expect disabled "born-next"
+  tap "born-day-2008-11-25"
+  expect state born == ""
+  tap "born-previous"
+  clock settle
+  expect text "born-title" == "October 2008"
+  tap "born-day-2008-10-05"
+  expect state born == "2008-10-05"
