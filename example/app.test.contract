@@ -34,6 +34,7 @@ test "the title opens a year of months"
   epoch "2026-11-24T09:12:00Z"
   time-zone "UTC"
   clock data
+  clock settle
   tap "cal-title"
   expect text "cal-title" == "2026"
   tap "cal-next"

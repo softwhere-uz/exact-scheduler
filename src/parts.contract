@@ -39,7 +39,8 @@ component SchedulerBar
   view
     row align-items="center" gap=4 testId=`${id}-bar`
       button press=previous disabled=(not canPrevious) aria-label=previousLabel appearance="none" background-color="transparent" min-width=44 min-height=44 display="flex" align-items="center" justify-content="center" border-radius=22 opacity=(canPrevious ? 1 : 0.35) testId=`${id}-previous`
-        image "symbol:back" color="-exact-label" aria-hidden=true
+        // The next arrow turned round: `symbol:back` is an arrow with a shaft on Android.
+        image "symbol:forward-chevron" rotate=180 color="-exact-label" aria-hidden=true
       if opens
         button press=open aria-label=titleLabel aria-expanded=expanded appearance="none" background-color="transparent" flex=1 min-width=0 min-height=44 display="flex" align-items="center" justify-content="center" border-radius=22 testId=`${id}-title`
           text title font="-exact-headline" color="-exact-label" text-align="center" overflow-wrap="anywhere" aria-hidden=true

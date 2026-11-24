@@ -192,10 +192,12 @@ component Timeline
                 text named(names.hours, h) position="absolute" top=`${h * hourHeight - 8}px` left=0 right=6 text-align="end" font-size="min(-exact-caption2, 12px)" line-height="16px" color="-exact-secondary-label" white-space="nowrap" overflow="hidden"
             view position="relative" flex=1 min-width=0
               for h in range(24) key=`${h}`
-                view position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=1 background-color="-exact-separator" pointer-events="none" aria-hidden=true
+                view position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=1 background-color="-exact-label" opacity=0.14 pointer-events="none" aria-hidden=true
               row position="absolute" inset=0
                 for day, i in shown key=day
-                  view position="relative" flex="1 1 0%" min-width=0 border-left=(i > 0 and not rtl ? "1px solid -exact-separator" : "none") border-right=(i > 0 and rtl ? "1px solid -exact-separator" : "none") role="group" aria-label=dayWords(names, day, [(day == today ? strings.today : "")]) testId=`${id}-column-${day}`
+                  view position="relative" flex="1 1 0%" min-width=0 role="group" aria-label=dayWords(names, day, [(day == today ? strings.today : "")]) testId=`${id}-column-${day}`
+                    if i > 0
+                      view position="absolute" top=0 bottom=0 left=(rtl ? "auto" : "0px") right=(rtl ? "0px" : "auto") width=1 background-color="-exact-label" opacity=0.14 pointer-events="none" aria-hidden=true
                     if slots
                       for h in freeHours(timed, day) key=`${h}`
                         button id=`${id}-slot-${i}-${h}` press=slot(i, h) tabindex=(i == slotDay and h == nearHour(freeHours(timed, day), slotHour) ? 0 : -1) aria-disabled=(not dayAllowed(rules, day)) aria-label=`${dayTitle(names, day)}, ${named(names.hours, h)}` appearance="none" background-color="transparent" position="absolute" left=0 right=0 top=`${h * hourHeight}px` height=`${hourHeight}px` padding=0 testId=`${id}-slot-${day}-${h}`
@@ -218,11 +220,13 @@ component TimelineEvent
   derive side = `${100 * s.lane / s.lanes}%`
   derive tall = max(24, (s.endMinute - s.startMinute) * hourHeight / 60 - 1)
   view
+    // `touch-action` again on the button: it clips, and a clipping box is
+    // where the hours' own stops applying.
     view position="absolute" top=`${s.startMinute * hourHeight / 60}px` height=`${tall}px` left=(rtl ? "auto" : side) right=(rtl ? side : "auto") width=`${100 / s.lanes}%` padding="0 1px" box-sizing="border-box"
-      button press=press aria-label=[s.title, s.time, s.detail].filter(x => x != "").join(", ") appearance="none" display="flex" flex-direction="row" align-items="stretch" position="relative" overflow="hidden" padding=0 width="100%" height="100%" border-radius=6 background-color="-exact-background" testId=testId
+      button press=press aria-label=[s.title, s.time, s.detail].filter(x => x != "").join(", ") appearance="none" display="flex" flex-direction="row" align-items="stretch" position="relative" overflow="hidden" touch-action="pan-y" padding=0 width="100%" height="100%" border-radius=6 background-color="-exact-background" testId=testId
         view position="absolute" inset=0 background-color=tintOf(s.tint) opacity=0.18 pointer-events="none" aria-hidden=true
         view width=3 flex-shrink=0 background-color=tintOf(s.tint) aria-hidden=true
-        column flex=1 min-width=0 padding=(roomy ? "3px 4px" : "3px 2px") overflow="hidden" align-items="flex-start" aria-hidden=true
+        column flex=1 min-width=0 padding=(roomy ? "3px 4px" : "3px 2px") overflow="hidden" align-items="flex-start" pointer-events="none" user-select="none" aria-hidden=true
           text s.title width="100%" font-size="min(-exact-caption1, 14px)" line-height="18px" font-weight=600 color="-exact-label" text-align="start" overflow="hidden" text-overflow="ellipsis" line-clamp=(roomy ? 1 : max(1, floor((tall - 6) / 18))) overflow-wrap="anywhere"
           if roomy and tall >= 44
             text (s.detail == "" ? s.time : `${s.time} · ${s.detail}`) width="100%" font-size="min(-exact-caption2, 13px)" line-height="16px" color="-exact-label" text-align="start" white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
