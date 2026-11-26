@@ -7,12 +7,15 @@
 // `allDay` is drawn in the all-day row. `lane` of `lanes` is its share of
 // the column beside the events it overlaps; `order` its place in the day.
 // `before` and `after` say the event goes on from or into another day. `time` is
-// its time as the person reads it. `tint` is a colour, "" the accent.
+// its time as the person reads it. `tint` is a colour, "" the accent. `dir`
+// is the title's own direction ("ltr", "rtl", or "" for the view's), so a
+// title cut short keeps its start in a page written the other way.
 shape SchedulerSegment
   key: string
   id: string
   day: string
   title: string
+  dir: string
   detail: string
   tint: string
   allDay: bool

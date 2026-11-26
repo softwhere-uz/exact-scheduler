@@ -15,6 +15,11 @@ keyframes schedulerFade
 // screen's directions, or not at all under reduced motion.
 fn pageMotion(still: bool, step: number, rtl: bool): string = (still or step == 0) ? "none" : (((step > 0) == (not rtl)) ? "schedulerForward 180ms ease-out both" : "schedulerBackward 180ms ease-out both")
 
+// A title's direction and its side: its own direction, so a title cut short
+// keeps its start; the view's start side, so a short one sits by the tint.
+fn titleDirection(dir: string, rtl: bool): string = (dir == "rtl" or dir == "ltr") ? dir : (rtl ? "rtl" : "ltr")
+fn titleSide(rtl: bool): string = rtl ? "right" : "left"
+
 // The page a drag turns to: 1 the next, -1 the one before, 0 none. It is 64
 // points or more, and twice as far sideways as down.
 fn size(n: number): number = max(n, 0 - n)
@@ -67,10 +72,11 @@ component SchedulerWeekdays
 component SchedulerChip
   props
     segment: SchedulerSegment
+    rtl: bool
     press: action
     testId: string
   view
     button press=press aria-label=[segment.title, segment.time, segment.detail].filter(s => s != "").join(", ") appearance="none" display="flex" flex-direction="row" align-items="stretch" position="relative" overflow="hidden" padding=0 min-height=24 min-width=0 width="100%" box-sizing="border-box" border-radius=5 background-color="transparent" testId=testId
       view position="absolute" inset=0 background-color=tintOf(segment.tint) opacity=0.16 pointer-events="none" aria-hidden=true
       view width=3 flex-shrink=0 background-color=tintOf(segment.tint) aria-hidden=true
-      text segment.title flex=1 min-width=0 padding="3px 4px" font-size="min(-exact-caption1, 14px)" line-height="18px" color="-exact-label" text-align="start" white-space="nowrap" overflow="hidden" text-overflow="ellipsis" aria-hidden=true
+      text segment.title flex=1 min-width=0 padding="3px 4px" font-size="min(-exact-caption1, 14px)" line-height="18px" color="-exact-label" direction=titleDirection(segment.dir, rtl) text-align=titleSide(rtl) white-space="nowrap" overflow="hidden" text-overflow="ellipsis" aria-hidden=true

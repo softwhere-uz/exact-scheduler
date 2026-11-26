@@ -10,6 +10,6 @@
     },
   },
   "packages": {
-    "exact-scheduler": ["exact-scheduler@vendor/exact-scheduler-0.1.0.tgz", {}, "sha512-aUIp0yYIlVNBC9YvyOo0K4EGGVbZYf2wohTCGoXLVSgTHLGa6eW/RAPr9kWBGm5L+/fj/qc1YvLWQUi8wyqoSg=="],
+    "exact-scheduler": ["exact-scheduler@vendor/exact-scheduler-0.1.0.tgz", {}, "sha512-cAOQuYicJZaZ4kQEArBgFgRDannnzvVH1bkEX4UzRHGO4qvw82bq1R0TQx/Jk1rTAneoLdq6nxwRU0Q0ts9nXQ=="],
   }
 }

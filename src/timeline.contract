@@ -7,7 +7,7 @@
 use SchedulerNames, SchedulerStrings, SchedulerRules, SchedulerSegment, SchedulerViewport from "./shapes.contract"
 use addDays, startOfWeek, dateOf, weekdayOf, withinLimits, dayAllowed, daysBetween from "./days.contract"
 use dayTitle, weekTitle, dayWords, localDigits, named, tintOf from "./text.contract"
-use SchedulerBar, SchedulerChip, pageMotion, swipeWay, schedulerForward, schedulerBackward from "./parts.contract"
+use SchedulerBar, SchedulerChip, pageMotion, swipeWay, titleDirection, titleSide, schedulerForward, schedulerBackward from "./parts.contract"
 
 // The hours of a day that no event touches: the ones drawn as slots.
 fn freeHours(timed: SchedulerSegment[], day: string): number[] = range(24).filter(h => timed.filter(s => s.day == day and s.startMinute < h * 60 + 60 and max(s.endMinute, s.startMinute + 1) > h * 60).length == 0)
@@ -184,7 +184,7 @@ component Timeline
           for day in shown key=day
             column flex="1 1 0%" min-width=0 gap=2 padding="0 1px" box-sizing="border-box"
               for s in allDay.filter(x => x.day == day) key=s.key
-                SchedulerChip(segment=s, press=event(s.id), testId=`${id}-event-${s.key}`)
+                SchedulerChip(segment=s, rtl=rtl, press=event(s.id), testId=`${id}-event-${s.key}`)
       scroll scrollTop=(openHour * hourHeight) flex=1 min-height=0 border-top="1px solid -exact-separator" role="group" aria-label=`${label}, ${days == 1 ? dayTitle(names, from) : weekTitle(names, from, days)}` testId=`${id}-scroll`
         for page in [from] key=page
           row position="relative" height=`${24 * hourHeight + 12}px` padding-top=12 box-sizing="border-box" key=slotKey pointerdown=down pointerup=up touch-action="pan-y" animation=pageMotion(still, step, rtl) testId=`${id}-hours`
@@ -220,6 +220,9 @@ component TimelineEvent
   derive s = segment
   derive side = `${100 * s.lane / s.lanes}%`
   derive tall = max(24, (s.endMinute - s.startMinute) * hourHeight / 60 - 1)
+  // Beside another event in a narrow column, the title keeps to one line: broken
+  // anywhere, it stood one letter a line.
+  derive narrow = not roomy and s.lanes > 1
   view
     // `touch-action` again on the button: it clips, and a clipping box is
     // where the hours' own stops applying.
@@ -228,6 +231,6 @@ component TimelineEvent
         view position="absolute" inset=0 background-color=tintOf(s.tint) opacity=0.18 pointer-events="none" aria-hidden=true
         view width=3 flex-shrink=0 background-color=tintOf(s.tint) aria-hidden=true
         column flex=1 min-width=0 padding=(roomy ? "3px 4px" : "3px 2px") overflow="hidden" align-items="flex-start" pointer-events="none" user-select="none" aria-hidden=true
-          text s.title width="100%" font-size="min(-exact-caption1, 14px)" line-height="18px" font-weight=600 color="-exact-label" text-align="start" overflow="hidden" text-overflow="ellipsis" line-clamp=(roomy ? 1 : max(1, floor((tall - 6) / 18))) overflow-wrap="anywhere"
+          text s.title width="100%" font-size="min(-exact-caption1, 14px)" line-height="18px" font-weight=600 color="-exact-label" direction=titleDirection(s.dir, rtl) text-align=titleSide(rtl) overflow="hidden" text-overflow="ellipsis" line-clamp=(roomy or narrow ? 1 : max(1, floor((tall - 6) / 18))) overflow-wrap=(narrow ? "normal" : "anywhere") white-space=(narrow ? "nowrap" : "normal")
           if roomy and tall >= 44
             text (s.detail == "" ? s.time : `${s.time} · ${s.detail}`) width="100%" font-size="min(-exact-caption2, 13px)" line-height="16px" color="-exact-label" text-align="start" white-space="nowrap" overflow="hidden" text-overflow="ellipsis"

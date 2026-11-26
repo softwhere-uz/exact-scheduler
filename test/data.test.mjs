@@ -65,6 +65,18 @@ describe('names', () => {
 });
 
 describe('toSegments', () => {
+  test("dir is the title's own direction, from its first strong letter", () => {
+    const dirOf = (title) => toSegments([{ id: 'a', title, start: '2026-11-24T09:00' }])[0].dir;
+    expect(dirOf('Standup')).toBe('ltr');
+    expect(dirOf('اجتماع')).toBe('rtl');
+    expect(dirOf('שיחה')).toBe('rtl');
+    expect(dirOf('12:00 اجتماع')).toBe('rtl');
+    expect(dirOf('« Café »')).toBe('ltr');
+    expect(dirOf('Встреча')).toBe('ltr');
+    expect(dirOf('会议')).toBe('ltr');
+    expect(dirOf('2026')).toBe('');
+    expect(dirOf('')).toBe('');
+  });
   test('an event in one day', () => {
     const [s] = one({ start: '2026-11-24T09:00', end: '2026-11-24T10:30' }, { locale: 'en-US' });
     expect(s).toMatchObject({ key: 'a@2026-11-24', allDay: false, startMinute: 540, endMinute: 630, lane: 0, lanes: 1, order: 0, before: false, after: false });

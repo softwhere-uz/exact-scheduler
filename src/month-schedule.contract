@@ -46,7 +46,7 @@ component MonthSchedule
             for w in range(days.length / 7) key=`${w}`
               row role="row" aria-label=weekWords(names, strings, days, w) align-items="stretch" border-bottom="1px solid -exact-separator"
                 for day in days.slice(w * 7, w * 7 + 7) key=day
-                  MonthScheduleDay(id=id, day=day, today=today, inside=(monthOf(day) == monthOf(month)), segments=segments.filter(s => s.day == day), names=names, strings=strings, maxEvents=maxEvents, pick=pickDay(day), pressEvent=pressOne)
+                  MonthScheduleDay(id=id, day=day, today=today, inside=(monthOf(day) == monthOf(month)), segments=segments.filter(s => s.day == day), names=names, strings=strings, maxEvents=maxEvents, rtl=rtl, pick=pickDay(day), pressEvent=pressOne)
 
 component MonthScheduleDay
   props
@@ -58,6 +58,7 @@ component MonthScheduleDay
     names: SchedulerNames
     strings: SchedulerStrings
     maxEvents: number
+    rtl: bool
     pick: action
     pressEvent: action
   action one(eventId: string)
@@ -67,7 +68,7 @@ component MonthScheduleDay
       button press=pick aria-label=dayWords(names, day, [(day == today ? strings.today : "")]) aria-current=(day == today ? "date" : "false") appearance="none" background-color=(day == today ? "AccentColor" : "transparent") align-self="flex-end" min-width=28 min-height=28 padding="0 4px" border-radius=14 display="flex" align-items="center" justify-content="center" testId=`${id}-day-${day}`
         text localDigits(names.digits, dateOf(day)) font-size="min(-exact-footnote, 16px)" font-variant-numeric="tabular-nums" color=(day == today ? "AccentColorText" : (inside ? "-exact-label" : "-exact-secondary-label")) aria-hidden=true
       for s in segments.slice(0, maxEvents) key=s.key
-        SchedulerChip(segment=s, press=one(s.id), testId=`${id}-event-${s.key}`)
+        SchedulerChip(segment=s, rtl=rtl, press=one(s.id), testId=`${id}-event-${s.key}`)
       if segments.length > maxEvents
         button press=pick aria-label=dayWords(names, day, [moreText(strings, names, segments.length - maxEvents)]) appearance="none" background-color="transparent" min-height=24 padding="0 4px" display="flex" align-items="center" testId=`${id}-more-${day}`
           text moreText(strings, names, segments.length - maxEvents) font-size="min(-exact-caption1, 14px)" color="-exact-secondary-label" aria-hidden=true

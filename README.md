@@ -20,32 +20,32 @@ The package has:
 - **Accessibility.** The month is a `grid` with one Tab stop; every day is labelled with its full date, today, range ends, unavailability and your mark's words. Events are buttons labelled with title, time and place. Titles are headings or labelled buttons. Day and week hours move with the arrows. Text in fixed cells is capped so that it stays in its cell at the largest text sizes.
 - **Motion.** A page slides in from the side it was asked from, and the year of months fades in. Both stop under reduced motion.
 - **Light and dark** through platform colour roles; the accent is the platform's or your `app.forma`'s.
-- **Right to left.** The layout, arrows, swipes and keys mirror (pass `rtl`).
+- **Right to left.** The layout, arrows, swipes and keys mirror (pass `rtl`). An event's title keeps its own direction, so an English title in an Arabic week still shows its start.
 
 It is not a calendar store: it keeps no events. It pairs with `@exact/calendar` through `fromCalendarEvents`, and does not depend on it. Recurring events are yours to expand, one record each. Dragging an event to move or resize it is not in 0.1.0.
 
 ## Platform support
 
-| Platform | Status for 0.1.0 |
+| Platform | Status |
 | --- | --- |
-| Web | Run: the example passes `bun exact.mjs verify` clean (13 tests, light and dark, two widths, accessibility tree, reload, largest text size). |
-| Linux | Run on the headless painted host: the 12 tests of the time passed (the 13th, for a picker whose last day is past, ran on the web only). No window was opened. |
-| Android | Run on an API 35 emulator: 11 tests pass (the wide-window one does not apply), plus real touches for swipes, scrolling and taps, in light and dark. Not run on a phone. |
-| iOS | Not built and not run. |
+| Web | Run: the example passes `bun exact.mjs verify web` clean (13 tests, light and dark, 390 and 1280 wide, accessibility tree, reload, largest text size). |
+| Linux | Run on the headless painted host: all 13 tests pass with `bun exact.mjs test linux`, and its screens were looked at in English and Arabic. No window was opened. |
+| Android | Run on an Android 15 emulator (x86_64): all 13 tests pass on its headless host (`test android --headless`). The release APK was driven through every tab, light and dark, at font scale 1 and 2, and right to left, and a real swipe (`adb shell input swipe`) turned the month. Not run on a phone. |
+| iOS | Compiles: the example builds and signs for the iOS simulator on Linux. Not run. |
 | macOS | Not built and not run (it needs a Mac). |
 | Windows | Not built and not run (it needs Windows). |
 
 The package has no native code, so hosts that were not run draw the same Contract as those that were. That is an expectation, not a test.
 
-**Locales without Intl data.** Exact's Android engine and its Linux development host carried English data only when this was tested (November 2026). `schedulerNames('ru').locale` then says `en`, which tells you to pass your own names: `schedulerNames('ru', { months: […], … })`.
+**Locales without Intl data.** Exact's Android engine and its Linux development host still carried English data only at `e2a98fb3`: an Arabic example shows English month names there. `schedulerNames('ru').locale` then says `en`, which tells you to pass your own names: `schedulerNames('ru', { months: […], … })`.
 
 ## Compatibility
 
 | exact-scheduler | Exact |
 | --- | --- |
-| 0.1.0 | Built and tested against `expo/exact` main at `82be4bdc` (November 2026). |
+| 0.1.x | `expo/exact` main at `e2a98fb3` (November 2026). 0.1.0 was first finished on `82be4bdc`. |
 
-Exact has no releases yet, so the package names the commit it was tested on.
+Exact has no releases yet, so the package names the commit it was tested on. A later `main` will probably work, but only `e2a98fb3` was tested.
 
 ## Installation
 
@@ -212,7 +212,7 @@ Timeline(id, from, days, today, nowMinute, … the rest as above …)
 | `pickDay` | `action` | Hears the day whose heading was pressed (two days or more). |
 | `turnTo` | `action` | Hears the new first day. |
 
-They fill the height they are given (`flex=1`), and scroll inside it. An event shorter than 24 points is drawn 24 points tall. With `days` between 2 and 6, the arrows are labelled `previousWeek` and `nextWeek`: give them words that fit.
+They fill the height they are given (`flex=1`), and scroll inside it. An event shorter than 24 points is drawn 24 points tall. With two days or more, an event that shares its time with another shows its title on one line, cut short; its button's label still says the whole title, time and place. With `days` between 2 and 6, the arrows are labelled `previousWeek` and `nextWeek`: give them words that fit.
 
 ### `Agenda`
 
@@ -232,7 +232,7 @@ It is a virtualized list that fills the height it is given. Its list's id is alw
 
 | Shape | Fields |
 | --- | --- |
-| `SchedulerSegment` | One event on one day: `key` (`id@day`), `id`, `day`, `title`, `detail`, `tint` (a colour, `""` the accent), `allDay`, `startMinute`, `endMinute`, `lane`, `lanes`, `order` (its place in the day, from 0), `before` and `after` (it goes on from or into another day), `time` |
+| `SchedulerSegment` | One event on one day: `key` (`id@day`), `id`, `day`, `title`, `dir` (the title's own direction, `"ltr"`, `"rtl"`, or `""` for the view's: a title cut short keeps its start in a page written the other way), `detail`, `tint` (a colour, `""` the accent), `allDay`, `startMinute`, `endMinute`, `lane`, `lanes`, `order` (its place in the day, from 0), `before` and `after` (it goes on from or into another day), `time` |
 | `SchedulerMark` | `day`, `tints` (a dot each), `label` (heard after the date) |
 | `SchedulerRules` | `minDay`, `maxDay` (`""` for none), `disabledDays`, `disabledWeekdays` (0 Sunday) |
 | `SchedulerRange` | `start`, `end` (both in it; `""` not chosen) |

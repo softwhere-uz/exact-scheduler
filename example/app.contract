@@ -106,8 +106,11 @@ component Example
                           column gap=8 padding="0 8px"
                             text dayTitle(names, day) role="heading" aria-level=2 font="-exact-headline" testId="chosen"
                             for s in events.segments.filter(x => x.day == day) key=s.key
+                              // Title and time as two texts: each takes its own direction, so a
+                              // Latin title beside an Arabic time is not reordered into one line.
                               button press=open(s.id) buttonStyle="bordered" testId=`row-${s.id}`
-                                text `${s.title}, ${s.time}`
+                                text s.title
+                                text s.time
                             if events.segments.filter(x => x.day == day).length == 0
                               text t("noEvents") color="-exact-secondary-label" testId="none"
                   else if tb.name == "week"

@@ -4,6 +4,29 @@ All notable changes to this package are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- In a week or any timeline of two days or more, an event that shares its time with another kept breaking its title
+  between letters, so a narrow one stood one letter a line ("D", "e", "s", …). It now keeps its title to one line,
+  cut short. Its button's label still says the whole title, time and place.
+- A title that reads the other way from the page (an English title in an Arabic week, or the reverse) lost its start
+  when cut short: "Standup" showed as "…tand". Chips and timeline events now draw a title in its own direction, at
+  the view's start side, so the start shows.
+
+### Added
+
+- `SchedulerSegment.dir`: the title's own direction, `"ltr"`, `"rtl"`, or `""` for the view's, from its first strong
+  letter. `toSegments` fills it in. A segment an app writes by hand needs the field too (`""` keeps the view's).
+
+### Changed
+
+- The example is built and tested against Exact `main` at `e2a98fb3`, and builds for iOS too (app.json now names the
+  iOS host). Its day rows show an event's title and time as two lines, so neither runs into the other right to left.
+- With Exact `e2a98fb3`, all 13 example tests pass on the Linux host (the picker test whose last day is past ran on
+  the web only before) and all 13 on the Android emulator's headless host (the wide-window one included).
+
 ## [0.1.0] - 2026-11-24
 
 ### Added

@@ -16,7 +16,10 @@ export interface SchedulerRecord {
 }
 
 export interface SchedulerSegment {
-  key: string; id: string; day: string; title: string; detail: string; tint: string;
+  key: string; id: string; day: string; title: string;
+  /** The title's own direction, from its first strong letter: "ltr", "rtl", or "" when it has no letter. */
+  dir: '' | 'ltr' | 'rtl';
+  detail: string; tint: string;
   allDay: boolean; startMinute: number; endMinute: number; lane: number; lanes: number;
   order: number; before: boolean; after: boolean; time: string;
 }

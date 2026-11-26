@@ -28,6 +28,13 @@ const FRIDAY_SATURDAY = new Set('BH DZ EG IL IQ JO KW LY OM QA SA SD SY YE'.spli
 
 const isFiniteNumber = (n) => typeof n === 'number' && Number.isFinite(n);
 const text = (v) => (typeof v === 'string' ? v : '');
+// A text's own direction, as HTML's dir="auto" finds it: its first strong letter's. Scripts written right to left
+// give "rtl", any other letter "ltr", and a text with no letter "" (the view's).
+const RIGHT_TO_LEFT = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Yezidi}]/u;
+const textDirection = (s) => {
+  const letter = s.match(/\p{L}/u)?.[0];
+  return letter === undefined ? '' : RIGHT_TO_LEFT.test(letter) ? 'rtl' : 'ltr';
+};
 const pad = (n) => String(n).padStart(2, '0');
 
 // The whole-day index (days since 1970-01-01) of a real day key.
@@ -240,7 +247,7 @@ export function toSegments(records, options = {}) {
       const time = whole ? allDay : first === last ? (span.to > span.from ? `${clock(span.from)} – ${clock(span.to)}` : clock(span.from)) : d === first ? clock(span.from) : `– ${clock(span.to)}`;
       const day = dayKey(d);
       const segment = {
-        key: `${r.id}@${day}`, id: r.id, day, title: text(r.title), detail: text(r.detail), tint: text(r.tint),
+        key: `${r.id}@${day}`, id: r.id, day, title: text(r.title), dir: textDirection(text(r.title)), detail: text(r.detail), tint: text(r.tint),
         allDay: whole, startMinute: Math.floor(startMinute), endMinute: Math.ceil(endMinute), before: d > first, after: d < last, time,
       };
       byDay.set(day, [...(byDay.get(day) ?? []), segment]);

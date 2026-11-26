@@ -222,6 +222,10 @@ test "Arabic lays out right to left, and Left moves on"
   tap "cal-grid" drag 120 0 from 100 60
   clock settle
   expect tree has "cal-day-2026-12-15"
+  // An event row still opens its event right to left.
+  tap "cal-day-2026-12-03"
+  tap "row-standup9"
+  expect text "opened" == "فُتح: Standup"
 
 test "a picker whose last day is past opens there, and its arrows work"
   size 390x1800
