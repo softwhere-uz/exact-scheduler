@@ -29,8 +29,8 @@ It is not a calendar store: it keeps no events. It pairs with `@exact/calendar` 
 | Platform | Status |
 | --- | --- |
 | Web | Run: the example passes `bun exact.mjs verify web` clean (13 tests, light and dark, 390 and 1280 wide, accessibility tree, reload, largest text size). |
-| Linux | Run on the headless painted host: all 13 tests pass with `bun exact.mjs test linux`, and its screens were looked at in English and Arabic. No window was opened. |
-| Android | Run on an Android 15 emulator (x86_64): all 13 tests pass on its headless host (`test android --headless`). The release APK was driven through every tab, light and dark, at font scale 1 and 2, and right to left, and a real swipe (`adb shell input swipe`) turned the month. Not run on a phone. |
+| Linux | Run on the headless painted host: all 13 tests pass with `bun exact.mjs test linux`. Its screenshots were looked at in English and Arabic; after the last title-direction change, only the Arabic week was looked at again. No window was opened. |
+| Android | Run on an Android 15 emulator (x86_64): all 13 tests pass on its headless host (`test android --headless`). The release APK was driven through every tab, light and dark, at font scale 1 and right to left, and a real swipe (`adb shell input swipe`) turned the month. Font scale 2 was last driven before the title-direction change, and the last small change to it (a fallback for an unexpected `dir`) was not rebuilt for Android. Not run on a phone. |
 | iOS | Compiles: the example builds and signs for the iOS simulator on Linux. Not run. |
 | macOS | Not built and not run (it needs a Mac). |
 | Windows | Not built and not run (it needs Windows). |
@@ -49,7 +49,7 @@ Exact has no releases yet, so the package names the commit it was tested on. A l
 
 ## Installation
 
-0.1.0 is not on npm yet (0.0.1 there only reserves the name). Until they are, pack it and depend on the tarball:
+0.1.0 is not on npm yet (0.0.1 there only reserves the name). Until it is, pack it and depend on the tarball:
 
 ```sh
 cd exact-scheduler && bun pm pack --destination ../my-app/vendor
