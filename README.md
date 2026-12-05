@@ -26,16 +26,27 @@ It is not a calendar store: it keeps no events. It pairs with `@exact/calendar` 
 
 ## Platform support
 
+What was run for 0.1.0, with the example on Exact `f7788c9e6` (`expo/exact` main, 2026-12-04):
+
 | Platform | Status |
 | --- | --- |
-| Web | Run: the example passes `bun exact.mjs verify web` clean (13 tests, light and dark, 390 and 1280 wide, accessibility tree, reload, largest text size). |
-| Linux | Run on the headless painted host: all 13 tests pass with `bun exact.mjs test linux`. Its screenshots were looked at in English and Arabic; after the last title-direction change, only the Arabic week was looked at again. No window was opened. |
-| Android | Run on an Android 15 emulator (x86_64): all 13 tests pass on its headless host (`test android --headless`). The release APK was driven through every tab, light and dark, at font scale 1 and right to left, and a real swipe (`adb shell input swipe`) turned the month. Font scale 2 was last driven before the title-direction change, and the last small change to it (a fallback for an unexpected `dir`) was not rebuilt for Android. Not run on a phone. |
-| iOS | Compiles: the example builds and signs for the iOS simulator on Linux. Not run. |
-| macOS | Not built and not run (it needs a Mac). |
-| Windows | Not built and not run (it needs Windows). |
+| iOS | **Run on an iPhone 12 (iOS 27.2.1)**, a development build made on Linux, driven through XCUITest: a day with events picked in the month (its rows listed under it), a swipe turned the month, the week timeline (with the phone's Monday week start) and the agenda. |
+| Android | **Run on an API 35 emulator (x86_64)**, driven by hand through adb: a day picked, the week timeline with overlapping events side by side, the agenda in dark, and a real swipe that turned the month. Exact's own `test android` was not run: from WSL it could not drive this emulator, which runs on the Windows side. |
+| Web | `bun exact.mjs verify`: the 13 Contract tests pass; light and dark at two widths, the accessibility tree, reload, the largest text size and `contract verify` (0 findings) are clean apart from the compiler warning below. Rows a scroller cuts at its edge are accepted in the example's app.json (`verify.accept`), with the reason. |
+| Linux | The host builds and the 13 tests pass headless; the week was looked at in a screenshot. |
+| macOS, Windows | Not built, not run. Nothing is specific to them. |
 
 The package has no native code, so hosts that were not run draw the same Contract as those that were. That is an expectation, not a test.
+
+**A compiler warning.** On `f7788c9e6`, `contract build` warns `lower-list-beside-fixed` for the title bar over the timeline and month schedule: on iOS a list stops at a bar holding text in a hard line, where a hand-built list scrolls under its bar. The bar (arrows and a title) stays put on purpose, as Calendar's does; the warning is advice and nothing fails.
+
+| iPhone: a picked day | iPhone: the week | Android: the week | Android: the agenda, dark |
+| --- | --- | --- | --- |
+| <img src=\"docs/screenshots/ios-month.png\" width=\"200\"> | <img src=\"docs/screenshots/ios-week.png\" width=\"200\"> | <img src=\"docs/screenshots/android-week.png\" width=\"200\"> | <img src=\"docs/screenshots/android-agenda-dark.png\" width=\"200\"> |
+
+| Web | Linux (headless) |
+| --- | --- |
+| <img src=\"docs/screenshots/web.png\" width=\"200\"> | <img src=\"docs/screenshots/linux-week.png\" width=\"200\"> |
 
 **Locales without Intl data.** Exact's Android engine and its Linux development host still carried English data only at `e2a98fb3`: an Arabic example shows English month names there. `schedulerNames('ru').locale` then says `en`, which tells you to pass your own names: `schedulerNames('ru', { months: […], … })`.
 
@@ -43,20 +54,11 @@ The package has no native code, so hosts that were not run draw the same Contrac
 
 | exact-scheduler | Exact |
 | --- | --- |
-| 0.1.x | `expo/exact` main at `e2a98fb3` (November 2026). 0.1.0 was first finished on `82be4bdc`. |
+| 0.1.x | `expo/exact` main at `f7788c9e6` (December 2026). Written on `82be4bdc`; the moves to `e2a98fb3` and `f7788c9e6` needed no change to the package. |
 
-Exact has no releases yet, so the package names the commit it was tested on. A later `main` will probably work, but only `e2a98fb3` was tested.
+Exact has no releases yet, so the package names the commit it was tested on. A later `main` will probably work, but only `f7788c9e6` was tested for this release.
 
 ## Installation
-
-0.1.0 is not on npm yet (0.0.1 there only reserves the name). Until it is, pack it and depend on the tarball:
-
-```sh
-cd exact-scheduler && bun pm pack --destination ../my-app/vendor
-cd ../my-app && bun add ./vendor/exact-scheduler-0.1.0.tgz
-```
-
-Once it is published:
 
 ```sh
 bun add exact-scheduler

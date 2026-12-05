@@ -4,7 +4,23 @@ All notable changes to this package are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-06
+
+The first npm release.
+
+### Verified
+
+On Exact `f7788c9e6` (2026-12-04), with no change to the package:
+
+- iOS: run on an iPhone 12 (iOS 27.2.1), a development build made on Linux: a picked day and its rows, a
+  swipe that turned the month, the week timeline and the agenda.
+- Android: run on an API 35 emulator (x86_64) by hand: a picked day, the week, the agenda in dark, a swipe.
+- Web: `bun exact.mjs verify`, 13 of 13 tests, `contract verify` 0 findings. The compiler now warns
+  `lower-list-beside-fixed` for the title bar over the timeline and month schedule (advice; see the README).
+- Linux: 13 of 13 tests headless.
+- macOS and Windows: not built, not run.
+- The example's app.json accepts the edge-cut row findings of the web check, with the reason.
+- README: screenshots from iPhone, Android, the web and Linux, and `bun add exact-scheduler`.
 
 ### Fixed
 
@@ -27,7 +43,7 @@ All notable changes to this package are recorded here. The format follows
 - With Exact `e2a98fb3`, all 13 example tests pass on the Linux host (the picker test whose last day is past ran on
   the web only before) and all 13 on the Android emulator's headless host (the wide-window one included).
 
-## [0.1.0] - 2026-11-24
+## Before the first npm release (2026-11-24)
 
 ### Added
 

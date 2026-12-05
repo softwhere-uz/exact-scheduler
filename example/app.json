@@ -27,5 +27,19 @@
   "app": {
     "id": "uz.softwhere.exactschedulerexample",
     "name": "ExactSchedulerExample"
+  },
+  "verify": {
+    "accept": [
+      {
+        "finding": "target",
+        "node": "day-slot-*",
+        "why": "a row its scroller cuts at the top or bottom edge: scrolling shows its whole box (64 pt hour, 51 pt agenda row); Exact 03729e33 web check measures only the visible strip"
+      },
+      {
+        "finding": "target",
+        "node": "agenda-event-*",
+        "why": "a row its scroller cuts at the top or bottom edge: scrolling shows its whole box (64 pt hour, 51 pt agenda row); Exact 03729e33 web check measures only the visible strip"
+      }
+    ]
   }
 }
